@@ -17,7 +17,7 @@
 // terminal core outlive it and are stopped with the home.
 
 import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -31,8 +31,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
+import type { Readable } from 'node:stream';
 import { TestHome } from './home';
 import type { Instance } from './instance';
 import { paths, repoRoot } from './paths';
@@ -64,11 +65,130 @@ function systemSshBinary(): string {
   return ['/usr/bin/ssh', '/usr/local/bin/ssh', '/opt/homebrew/bin/ssh'].find((p) => existsSync(p)) ?? '/usr/bin/ssh';
 }
 
+let cachedXvfb: string | null | undefined;
+function xvfbBinary(): string | undefined {
+  if (cachedXvfb !== undefined) return cachedXvfb ?? undefined;
+  const known = ['/usr/bin/Xvfb', '/usr/local/bin/Xvfb'].find((p) => existsSync(p));
+  if (known) {
+    cachedXvfb = known;
+    return known;
+  }
+  const r = spawnSync('which', ['Xvfb'], { encoding: 'utf8' });
+  const found = r.status === 0 ? r.stdout.trim() : '';
+  cachedXvfb = found || null;
+  return cachedXvfb ?? undefined;
+}
+
+/** Whether each Electron launch should run on its own private Xvfb display so
+ * parallel Playwright workers never share an X11 root window, focus, or pointer. */
+function shouldIsolateDisplay(): boolean {
+  if (process.platform !== 'linux') return false;
+  if (process.env.WAYLAND_DISPLAY || process.env.E2E_ISOLATE_DISPLAY === '0') return false;
+  if (!xvfbBinary()) return false;
+  return !process.env.DISPLAY || !!process.env.CI || !!process.env.XAUTHORITY?.includes('xvfb-run.');
+}
+
+interface PrivateDisplay {
+  readonly display: string;
+  readonly xauthority: string;
+  stop(): Promise<void>;
+}
+
+function writeWildcardXauth(path: string): void {
+  // X11 Xauthority entry: FamilyWild (0xffff), empty address, empty display
+  // number (wildcard), MIT-MAGIC-COOKIE-1, 16 random bytes.
+  const name = Buffer.from('MIT-MAGIC-COOKIE-1', 'ascii');
+  const cookie = randomBytes(16);
+  const buf = Buffer.alloc(2 + 2 + 2 + 2 + name.length + 2 + cookie.length);
+  let o = 0;
+  buf.writeUInt16BE(0xffff, o);
+  o += 2;
+  buf.writeUInt16BE(0, o);
+  o += 2;
+  buf.writeUInt16BE(0, o);
+  o += 2;
+  buf.writeUInt16BE(name.length, o);
+  o += 2;
+  name.copy(buf, o);
+  o += name.length;
+  buf.writeUInt16BE(cookie.length, o);
+  o += 2;
+  cookie.copy(buf, o);
+  writeFileSync(path, buf, { mode: 0o600 });
+  chmodSync(path, 0o600);
+}
+
+async function startPrivateXvfb(dir: string): Promise<PrivateDisplay | undefined> {
+  const bin = xvfbBinary();
+  if (!bin) return undefined;
+  const xauthority = join(dir, 'Xauthority');
+  writeWildcardXauth(xauthority);
+  const proc = spawn(bin, ['-displayfd', '3', '-screen', '0', '2200x1300x24', '-nolisten', 'tcp', '-noreset', '-auth', xauthority], {
+    stdio: ['ignore', 'ignore', 'pipe', 'pipe'],
+  });
+  const stderrChunks: string[] = [];
+  proc.stderr?.on('data', (d: Buffer) => stderrChunks.push(d.toString()));
+  const stop = async (): Promise<void> => {
+    if (proc.exitCode !== null || proc.signalCode !== null) return;
+    const done = new Promise<void>((resolve) => proc.once('exit', () => resolve()));
+    try {
+      proc.kill('SIGTERM');
+    } catch {
+      return;
+    }
+    const killTimer = setTimeout(() => {
+      try {
+        proc.kill('SIGKILL');
+      } catch {
+        // already exited
+      }
+    }, 3_000);
+    await done;
+    clearTimeout(killTimer);
+  };
+  try {
+    const displayNum = await new Promise<string>((resolve, reject) => {
+      const fd3 = proc.stdio[3] as Readable | null;
+      if (!fd3) return reject(new Error('Xvfb displayfd pipe missing'));
+      let buf = '';
+      const timer = setTimeout(() => reject(new Error(`Xvfb timed out starting: ${stderrChunks.join('')}`)), 10_000);
+      const finish = (err?: Error, val?: string) => {
+        clearTimeout(timer);
+        fd3.off('data', onData);
+        proc.off('exit', onExit);
+        proc.off('error', onError);
+        if (err) reject(err);
+        else resolve(val!);
+      };
+      const onData = (chunk: Buffer) => {
+        buf += chunk.toString('utf8');
+        const nl = buf.indexOf('\n');
+        if (nl !== -1) {
+          const num = buf.slice(0, nl).trim();
+          if (/^\d+$/.test(num)) finish(undefined, num);
+          else finish(new Error(`unexpected Xvfb displayfd output: ${JSON.stringify(buf)}`));
+        }
+      };
+      const onExit = (code: number | null, signal: NodeJS.Signals | null) =>
+        finish(new Error(`Xvfb exited (${code ?? signal}): ${stderrChunks.join('')}`));
+      const onError = (err: Error) => finish(err);
+      fd3.on('data', onData);
+      proc.once('exit', onExit);
+      proc.once('error', onError);
+    });
+    return { display: `:${displayNum}`, xauthority, stop };
+  } catch (err) {
+    await stop().catch(() => {});
+    throw err;
+  }
+}
+
 function probeDesktop(): string | undefined {
   if (!electronBinary() || !['main.cjs', 'preload.cjs', 'frames.cjs'].every((f) => existsSync(join(desktopDir, 'dist', f))))
     return 'the desktop app is not built: pnpm -C desktop install && pnpm -C desktop build';
   if (!existsSync(paths.hub)) return `the hub binary is not built: ${paths.hub}`;
-  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return 'Electron needs a display';
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY && !xvfbBinary())
+    return 'Electron needs a display';
   return undefined;
 }
 
@@ -197,6 +317,7 @@ export class Desktop {
     private readonly log: string[],
     screenshotMode: boolean,
     targetsDir: string,
+    private readonly privateDisplay?: PrivateDisplay,
   ) {
     this.win = win;
     this.screenshotMode = screenshotMode;
@@ -215,8 +336,14 @@ export class Desktop {
     const home = o.home ?? new TestHome({ ...defaultSettings, ...o.settings });
     const targetsDir = installDynamicSshShim(home);
     let app: ElectronApplication | undefined;
+    let privateDisplay: PrivateDisplay | undefined;
     const log: string[] = [];
     try {
+      if (shouldIsolateDisplay()) {
+        privateDisplay = await startPrivateXvfb(home.dir);
+      }
+      const display = privateDisplay ? privateDisplay.display : process.env.DISPLAY;
+      const xauthority = privateDisplay ? privateDisplay.xauthority : display ? process.env.XAUTHORITY || undefined : undefined;
       const bin = electronBinary();
       const args = ['-r', readyGatePath, desktopDir, `--user-data-dir=${join(home.dir, 'profile')}`, '--use-mock-keychain', '--lang=en-US'];
       if (screenshotMode) {
@@ -245,11 +372,12 @@ export class Desktop {
           [`${PREFIX}AGENT_DIR`]: paths.agents,
           [`${PREFIX}SEED_DIR`]: o.codeServerSeed,
           ...(screenshotMode ? { [`${PREFIX}SCREENSHOT_MODE`]: '1' } : {}),
-          // Forward the caller's X11 authorization file alongside DISPLAY
-          // (e.g. xvfb-run's temporary Xauthority) since HOME is isolated.
-          DISPLAY: process.env.DISPLAY,
-          XAUTHORITY: process.env.DISPLAY ? process.env.XAUTHORITY || undefined : undefined,
-          WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
+          // Use this launch's isolated Xvfb display when headless on Linux so
+          // parallel workers never share X11 focus/pointer, else forward the
+          // caller's display and Xauthority since HOME is isolated.
+          DISPLAY: display,
+          XAUTHORITY: xauthority,
+          WAYLAND_DISPLAY: privateDisplay ? undefined : process.env.WAYLAND_DISPLAY,
           // Isolated Linux Secret Service bus started by scripts/e2e.sh for
           // Electron safeStorage (never inherits a user's real session bus).
           ...(process.platform === 'linux' && process.env.E2E_DBUS_SESSION_BUS_ADDRESS
@@ -263,9 +391,10 @@ export class Desktop {
       const win = await app.firstWindow();
       await win.waitForURL(`${ORIGIN}/`, { timeout: 30_000 });
       await win.locator('[role="tablist"]').first().waitFor({ timeout: 30_000 });
-      return new Desktop(home, app, win, log, screenshotMode, targetsDir);
+      return new Desktop(home, app, win, log, screenshotMode, targetsDir, privateDisplay);
     } catch (e) {
       await app?.close().catch(() => {});
+      await privateDisplay?.stop().catch(() => {});
       if (ownedHome) await home.remove().catch(() => {});
       throw new Error(`${(e as Error).message}\napp log:\n${tail(log)}`);
     }
@@ -737,6 +866,7 @@ export class Desktop {
   close(opts: { keepHome?: boolean } = {}): Promise<void> {
     this.closed ??= (async () => {
       await this.app.close().catch(() => {});
+      await this.privateDisplay?.stop().catch(() => {});
       if (!opts.keepHome) await this.home.remove();
     })();
     return this.closed;
