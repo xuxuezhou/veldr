@@ -1459,6 +1459,12 @@ describe('worktrees, submodule diffs, and large-repo watch', () => {
       g = await gitRig();
       const dir = g.newRepo();
       const sh = (...a: string[]) => g!.sh(dir, ...a);
+      // Git 2.56+ defaults auto-maintenance to geometric (including pack-refs),
+      // which would pack the 4050 loose refs and zzz-current during `git commit`
+      // and drop the repo back below MAX_WATCHED. Keep maintenance off in this
+      // fixture so the loose refs stay loose across the test.
+      sh('config', 'maintenance.auto', 'false');
+      sh('config', 'gc.auto', '0');
       const head = sh('rev-parse', 'HEAD');
 
       // Populate >MAX_WATCHED (4000) loose refs sorting alphabetically before our current branch.
@@ -1499,8 +1505,11 @@ describe('worktrees, submodule diffs, and large-repo watch', () => {
       expect([afterTag.refs !== prev.refs, afterTag.token !== prev.token]).toEqual([true, true]);
       prev = afterTag;
 
-      // 4. Updating packed-refs moves refs & token.
-      write(join(dir, '.git', 'packed-refs'), `# pack-refs with: peeled\n${sh('rev-parse', 'HEAD')} refs/heads/packed-one\n`);
+      // 4. Updating packed-refs moves refs & token (preserving any existing entries).
+      const packedPath = join(dir, '.git', 'packed-refs');
+      const existingPacked = existsSync(packedPath) ? readFileSync(packedPath, 'utf8') : '# pack-refs with: peeled\n';
+      const sep = existingPacked.endsWith('\n') ? '' : '\n';
+      write(packedPath, `${existingPacked}${sep}${sh('rev-parse', 'HEAD')} refs/heads/packed-one\n`);
       const afterPacked = await watchTick();
       expect([afterPacked.refs !== prev.refs, afterPacked.token !== prev.token]).toEqual([true, true]);
       prev = afterPacked;
