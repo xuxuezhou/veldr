@@ -33,7 +33,7 @@ The hub reaches remote machines over ssh, and its users work in the desktop app 
 
 - **The unit is the hunk, computed one way** for the open diff and for a batch (Myers matching ignoring leading and trailing white space, as Monaco's diff editor shows by default), so a batch's results land on the open diff's hunks; Monaco's own line changes are not used (`web/src/plugins/ai/hunks.ts`).
 - **A hunk's identity is its path and its normalized changed lines**, not line numbers: staging it or moving it keeps its cached explanation, and the same change in another file gets its own.
-- **Explanations are the only AI content kept**, never source code; the cache key holds the provider, model, language and prompt version, failures are never cached, and clearing fences off answers still in flight (`tasks/review.ts`, `store.ts`). A viewer's review writes nothing.
+- **Explanations are the only AI content kept**, never source code; the cache key holds the provider, model, language and prompt version, failures are never cached, and clearing fences off answers still in flight (`tasks/review.ts`, `store.ts`).
 - **Reviews run outside the pane**, keyed by the diff (`diffReviews.ts`): a pane's component unmounts whenever another tab shows, which would abort its review.
 
 ### Agents run once
@@ -61,7 +61,7 @@ The hub reaches remote machines over ssh, and its users work in the desktop app 
 
 - Hub start, status and probes never start Antigravity or read the macOS keychain; it runs only for a task or a model-list refresh the user asked for (`backend/hosts/bun/ai-subscriptions.ts`, `backend/features/deps/hub.ts`).
 - A task runs on the entry and model its purpose names or fails; nothing chooses another.
-- A viewer (below `operate`) gets only reads that change nothing: explain, translate and review without writing the cache; commit, completion, polish, dictation and every install or clear are refused (`routes.ts`'s header).
+- A viewer (below `operate`) reaches no AI Assistant route or task; every read, task, dictation, install and cache clear is refused (`routes.ts`'s header, `VIEW_OPERATIONS` in `backend/kernel/access/types.ts`).
 
 ## Security
 

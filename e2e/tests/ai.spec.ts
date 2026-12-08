@@ -163,7 +163,7 @@ test('AI Assistant is off by default, enables in Settings, validates API inputs,
 test.describe('viewer authorization', () => {
   test.use({ instanceOptions: { settings: { 'plugins.ai.enabled': true } } });
 
-  test("AI Assistant refuses a viewer's write tasks and routes and writes no review cache for one", async ({ instance }) => {
+  test('AI Assistant refuses a viewer on every route and task and writes no review cache', async ({ instance }) => {
     // Keep owner at admin, create a viewer user with strictly `view` level,
     // remove the default wildcard admin grant, and connect as a paired viewer
     // device over hublink (`client.sock` + Noise IK).
@@ -176,17 +176,20 @@ test.describe('viewer authorization', () => {
     await instance.pairDevice(viewerPub, 'viewer-client', { user: 'viewer', deviceClass: 'desktop' });
     const viewer = await instance.openHublinkClient(viewerKeys);
     try {
-      // Read endpoints succeed for a viewer.
+      // Every AI read endpoint requires `operate` and refuses a viewer with 403 forbidden.
       for (const path of ['/api/p/ai/status', '/api/p/ai/usage?range=30d', '/api/p/ai/cache', '/api/p/ai/models']) {
         const res = await viewer.fetch('GET', path);
-        expect(res.status, `GET ${path}`).toBe(200);
+        expect(res.status, `GET ${path}`).toBe(403);
+        expect(await res.json()).toMatchObject({ error: 'forbidden' });
       }
 
-      // Mutating tasks are refused with 403 forbidden.
+      // Every AI task — including explain and translate — is refused with 403 forbidden.
       for (const body of [
         { task: 'commit', machine: 'local', repo: instance.work },
         { task: 'complete', prefix: 'const x = ' },
         { task: 'polish', text: 'um fix the bug' },
+        { task: 'explain', text: 'const x = 1;' },
+        { task: 'translate', text: 'hello', targetLanguage: 'zh-CN' },
       ]) {
         const res = await viewer.fetch('POST', '/api/p/ai/run', body);
         expect(res.status, `POST /api/p/ai/run (${body.task})`).toBe(403);
@@ -204,16 +207,6 @@ test.describe('viewer authorization', () => {
         const res = await viewer.fetch(method, path, body);
         expect(res.status, `${method} ${path}`).toBe(403);
         expect(await res.json()).toMatchObject({ error: 'forbidden' });
-      }
-
-      // A viewer's explain and translate pass the level check (failing only on not_configured).
-      for (const body of [
-        { task: 'explain', text: 'const x = 1;' },
-        { task: 'translate', text: 'hello', targetLanguage: 'zh-CN' },
-      ]) {
-        const res = await viewer.fetch('POST', '/api/p/ai/run', body);
-        expect(res.status, `POST /api/p/ai/run (${body.task})`).toBe(400);
-        expect(await res.json()).toMatchObject({ error: 'not_configured' });
       }
 
       // No review cache row for a viewer, read once the hub has stopped.
