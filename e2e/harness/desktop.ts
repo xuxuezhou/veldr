@@ -39,6 +39,7 @@ import { paths, repoRoot } from './paths';
 import { waitFor } from './wait';
 
 export const desktopDir = join(repoRoot, 'desktop');
+const readyGatePath = join(repoRoot, 'e2e', 'harness', 'electron-ready-gate.cjs');
 /** The origin of the app's local windows. */
 export const ORIGIN = `https://${paths.slug}.localhost`;
 /** The prefix of the desktop app's environment variables. */
@@ -217,13 +218,16 @@ export class Desktop {
     const log: string[] = [];
     try {
       const bin = electronBinary();
-      const args = [desktopDir, `--user-data-dir=${join(home.dir, 'profile')}`, '--use-mock-keychain', '--lang=en-US'];
+      const args = ['-r', readyGatePath, desktopDir, `--user-data-dir=${join(home.dir, 'profile')}`, '--use-mock-keychain', '--lang=en-US'];
       if (screenshotMode) {
         args.push('--screenshot-mode', `--force-device-scale-factor=${o.scaleFactor ?? 1}`);
       }
       if (needsNoSandbox(bin)) args.push('--no-sandbox');
-      if (process.platform === 'linux' && process.env.E2E_DBUS_SESSION_BUS_ADDRESS) {
-        args.push('--password-store=gnome-libsecret');
+      if (process.platform === 'linux') {
+        args.push('--disable-dev-shm-usage');
+        if (process.env.E2E_DBUS_SESSION_BUS_ADDRESS) {
+          args.push('--password-store=gnome-libsecret');
+        }
       }
       app = await electron.launch({
         executablePath: bin,
