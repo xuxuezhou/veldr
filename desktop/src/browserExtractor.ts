@@ -587,8 +587,9 @@ export class BrowserExtractor {
           reject(new Error('aborted'));
           return;
         }
+        // Keep the timeout timer ref'd until finally clears it so a hung
+        // extraction always rejects instead of letting the event loop exit.
         timer = setTimeout(() => reject(Object.assign(new Error('browser extraction timed out'), { code: 'timeout' })), timeoutMs);
-        timer.unref?.();
         if (opts?.signal) {
           onAbort = () => reject(new Error('aborted'));
           opts.signal.addEventListener('abort', onAbort, { once: true });
