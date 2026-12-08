@@ -143,6 +143,7 @@ describe.skipIf(process.platform === 'win32')('pty-holder', () => {
     activeHolders[activeHolders.length - 1].client = client;
     let text = '';
     client.onData((d) => (text += Buffer.from(d).toString('utf8')));
+    await client.replay(0n);
     for (const until = Date.now() + 5000; !text.includes('/--detach') && Date.now() < until;) await new Promise((r) => setTimeout(r, 20));
     expect(text).toContain(`${dir.split('/').pop()}/--detach`);
     expect(() =>

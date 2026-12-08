@@ -1016,6 +1016,9 @@ export async function stopHoldersAndOrphans(holders: readonly PtyHolderClient[],
   for (const dir of dirs) await Promise.allSettled((await holderSockets(dir)).map((s) => stopHolderAt(s.sockPath)));
 }
 
+const EXEC_REPLAY_TIMEOUT_MS = 1000;
+const EXEC_MAX_STDOUT_BYTES = PTY_HOLDER_DEFAULT_RING_BYTES;
+
 /** Runs a bounded one-shot command for `machine.exec` (the macOS privacy
  * probe) in a pty-holder of its own under execDir, as the terminals' programs
  * run: macOS attributes its file accesses to the pty-holder, which the
@@ -1027,6 +1030,7 @@ export async function execInHolder(
   o: { cwd: string; execDir: string; timeoutSec: number; env?: Record<string, string> },
 ): Promise<{ code: number | null; stdout: string; stderr: string; timed_out: boolean }> {
   const ms = Math.max(1, Math.min(60, o.timeoutSec || 10)) * 1000;
+  const deadline = Date.now() + ms;
   await mkdir(o.execDir, { recursive: true, mode: 0o700 });
   const sockPath = posix.join(o.execDir, `${process.pid}-${Math.random().toString(36).slice(2, 10)}.sock`);
   let client: PtyHolderClient;
@@ -1035,25 +1039,113 @@ export async function execInHolder(
   } catch {
     return { code: null, stdout: '', stderr: '', timed_out: false };
   }
-  const out: Uint8Array[] = [];
-  client.onData((d) => out.push(d));
+  const liveOut: Uint8Array[] = [];
+  let liveBytes = 0;
+  let liveFirstStart: bigint | null = null;
+  let liveLastSeq = 0n;
+  const offLive = client.onData((d, seq) => {
+    if (d.byteLength === 0) return;
+    const start = seq - BigInt(d.byteLength);
+    let chunk = d;
+    if (liveFirstStart === null) liveFirstStart = start;
+    else if (seq <= liveLastSeq) return;
+    else if (start < liveLastSeq) chunk = d.subarray(Number(liveLastSeq - start));
+    liveLastSeq = seq;
+    const room = EXEC_MAX_STDOUT_BYTES - liveBytes;
+    if (room <= 0) return;
+    const take = chunk.byteLength > room ? chunk.subarray(0, room) : chunk;
+    liveOut.push(take);
+    liveBytes += take.byteLength;
+  });
   const exit = await new Promise<PtyExit | null>((resolve) => {
     const t = setTimeout(() => resolve(null), ms);
     t.unref?.();
     if (client.info.exited) {
       clearTimeout(t);
       resolve({ exit_code: client.info.exit_code, signal: client.info.signal });
+      return;
     }
     client.onExit((e) => {
       clearTimeout(t);
       resolve(e);
     });
   });
+  offLive();
+
+  // Startup output written before we attached lives in the holder's ring and is
+  // not sent as live DATA. Replay the missing prefix boundedly before stopping
+  // the holder without duplicating live chunks.
+  const prefixOut: Uint8Array[] = [];
+  let prefixBytes = 0;
+  const needReplay =
+    !client.closed &&
+    ((liveFirstStart === null && client.info.ring_end_seq > client.info.ring_start_seq) ||
+      (liveFirstStart !== null && liveFirstStart > client.info.ring_start_seq));
+  if (needReplay) {
+    let prefixLastSeq = 0n;
+    const offReplay = client.onData((d, seq) => {
+      if (d.byteLength === 0) return;
+      const start = seq - BigInt(d.byteLength);
+      if (liveFirstStart === null) {
+        let chunk = d;
+        if (seq <= prefixLastSeq) return;
+        if (start < prefixLastSeq) chunk = d.subarray(Number(prefixLastSeq - start));
+        prefixLastSeq = seq;
+        const room = EXEC_MAX_STDOUT_BYTES - prefixBytes;
+        if (room <= 0) return;
+        const take = chunk.byteLength > room ? chunk.subarray(0, room) : chunk;
+        prefixOut.push(take);
+        prefixBytes += take.byteLength;
+        return;
+      }
+      if (start < liveFirstStart) {
+        const end = seq < liveFirstStart ? seq : liveFirstStart;
+        const from = start > prefixLastSeq ? start : prefixLastSeq;
+        if (end > from) {
+          const slice = d.subarray(Number(from - start), Number(end - start));
+          prefixLastSeq = end;
+          const room = EXEC_MAX_STDOUT_BYTES - prefixBytes;
+          if (room > 0) {
+            const take = slice.byteLength > room ? slice.subarray(0, room) : slice;
+            prefixOut.push(take);
+            prefixBytes += take.byteLength;
+          }
+        }
+      }
+      if (seq > liveLastSeq) {
+        const from = start > liveLastSeq ? start : liveLastSeq;
+        const slice = d.subarray(Number(from - start));
+        liveLastSeq = seq;
+        const room = EXEC_MAX_STDOUT_BYTES - (prefixBytes + liveBytes);
+        if (room > 0) {
+          const take = slice.byteLength > room ? slice.subarray(0, room) : slice;
+          liveOut.push(take);
+          liveBytes += take.byteLength;
+        }
+      }
+    });
+    const replayWait = Math.max(200, Math.min(EXEC_REPLAY_TIMEOUT_MS, deadline - Date.now()));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        client.replay(0n).catch(() => {}),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, replayWait);
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      offReplay();
+    }
+  }
+
   await client.stop().catch(() => {});
   await rm(sockPath, { force: true }).catch(() => {});
   // Its program's exit, which the holder also left beside the socket.
   await rm(exitRecordPath(sockPath), { force: true }).catch(() => {});
-  const stdout = Buffer.concat(out).toString('utf8');
+  const stdoutBuf = Buffer.concat([...prefixOut, ...liveOut]);
+  const stdout = (stdoutBuf.byteLength > EXEC_MAX_STDOUT_BYTES ? stdoutBuf.subarray(0, EXEC_MAX_STDOUT_BYTES) : stdoutBuf).toString('utf8');
   if (!exit) return { code: null, stdout, stderr: '', timed_out: true };
   return { code: exit.signal > 0 ? null : exit.exit_code, stdout, stderr: '', timed_out: false };
 }

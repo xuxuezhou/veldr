@@ -480,6 +480,17 @@ describe.skipIf(process.platform === 'win32')('InternalCoreServer', () => {
       expect(res.code).toBe(3);
       expect(res.timed_out).toBe(false);
       expect(res.stdout).toContain('probe-ok');
+
+      // Startup + delayed output arrives once each without duplication.
+      const mixed = await conn.call<{ code: number | null; stdout: string; timed_out: boolean }>('machine.exec', {
+        argv: ['/bin/sh', '-c', 'echo START_TOKEN; sleep 0.05; echo END_TOKEN'],
+        timeout: 10,
+      });
+      expect(mixed.code).toBe(0);
+      expect(mixed.timed_out).toBe(false);
+      expect(mixed.stdout.match(/START_TOKEN/g)).toHaveLength(1);
+      expect(mixed.stdout.match(/END_TOKEN/g)).toHaveLength(1);
+      expect(mixed.stdout.indexOf('START_TOKEN')).toBeLessThan(mixed.stdout.indexOf('END_TOKEN'));
     } finally {
       conn.close();
     }
