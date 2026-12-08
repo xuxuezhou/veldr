@@ -5,7 +5,7 @@
 // The fake watch below stands for inotify/FSEvents; the test with the
 // system's own watch is extended (it waits on the kernel's events).
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
+import { mkdirSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
 import { extended } from '#shared/testdata/extended.ts';
 import { tempHome, until } from '#machine/testing.ts';
@@ -271,7 +271,9 @@ describe('directory watches', () => {
     writeFileSync(p, 'one');
     const { s, sent, fake } = session();
     await s.add(p);
-    rmSync(d, { recursive: true });
+    // Keep the old directory alive under another name so the replacement
+    // directory gets a distinct inode instead of reusing the freed one.
+    renameSync(d, join(h, 'out-old'));
     mkdirSync(d);
     writeFileSync(p, 'two!');
     // The old watch says something changed; its inode tells it is another.
