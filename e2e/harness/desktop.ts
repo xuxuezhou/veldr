@@ -222,6 +222,9 @@ export class Desktop {
         args.push('--screenshot-mode', `--force-device-scale-factor=${o.scaleFactor ?? 1}`);
       }
       if (needsNoSandbox(bin)) args.push('--no-sandbox');
+      if (process.platform === 'linux' && process.env.E2E_DBUS_SESSION_BUS_ADDRESS) {
+        args.push('--password-store=gnome-libsecret');
+      }
       app = await electron.launch({
         executablePath: bin,
         // The mock keychain: Chromium's own secrets never reach the user's.
@@ -243,6 +246,11 @@ export class Desktop {
           DISPLAY: process.env.DISPLAY,
           XAUTHORITY: process.env.DISPLAY ? process.env.XAUTHORITY || undefined : undefined,
           WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
+          // Isolated Linux Secret Service bus started by scripts/e2e.sh for
+          // Electron safeStorage (never inherits a user's real session bus).
+          ...(process.platform === 'linux' && process.env.E2E_DBUS_SESSION_BUS_ADDRESS
+            ? { DBUS_SESSION_BUS_ADDRESS: process.env.E2E_DBUS_SESSION_BUS_ADDRESS }
+            : {}),
           ...o.env,
         }),
         timeout: 60_000,

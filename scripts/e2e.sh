@@ -173,11 +173,66 @@ if [[ -n "$darch" ]]; then
 fi
 
 pnpm -C e2e install --frozen-lockfile >/dev/null
+
+# On Linux, start an isolated ephemeral D-Bus session + unlocked Secret Service
+# (gnome-keyring-daemon) in a private temp dir so Electron's safeStorage works
+# without touching any user keyring or weakening production fail-closed checks.
+E2E_KR_DIR=""
+E2E_DBUS_PID=""
+E2E_KR_PID=""
+cleanup_keyring() {
+  [[ -n "$E2E_KR_PID" ]] && kill "$E2E_KR_PID" 2>/dev/null || true
+  [[ -n "$E2E_DBUS_PID" ]] && kill "$E2E_DBUS_PID" 2>/dev/null || true
+  [[ -n "$E2E_KR_PID" ]] && wait "$E2E_KR_PID" 2>/dev/null || true
+  [[ -n "$E2E_DBUS_PID" ]] && wait "$E2E_DBUS_PID" 2>/dev/null || true
+  [[ -n "$E2E_KR_DIR" ]] && rm -rf "$E2E_KR_DIR" || true
+}
+if [[ "$os" == linux && -z "${E2E_DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  if command -v dbus-daemon >/dev/null 2>&1 && command -v gnome-keyring-daemon >/dev/null 2>&1; then
+    trap cleanup_keyring EXIT
+    E2E_KR_DIR=$(mktemp -d "/tmp/${SLUG}-e2e-kr-XXXXXX")
+    mkdir -p "$E2E_KR_DIR/run" "$E2E_KR_DIR/data" "$E2E_KR_DIR/config" "$E2E_KR_DIR/cache"
+    chmod 700 "$E2E_KR_DIR" "$E2E_KR_DIR/run"
+    dbus_sock="$E2E_KR_DIR/run/bus"
+    dbus-daemon --session --address="unix:path=$dbus_sock" --nofork --nopidfile >/dev/null 2>&1 &
+    E2E_DBUS_PID=$!
+    for _ in $(seq 1 100); do
+      [[ -S "$dbus_sock" ]] && break
+      sleep 0.05
+    done
+    if [[ -S "$dbus_sock" ]]; then
+      export E2E_DBUS_SESSION_BUS_ADDRESS="unix:path=$dbus_sock"
+      env -i \
+        HOME="$E2E_KR_DIR" \
+        XDG_DATA_HOME="$E2E_KR_DIR/data" \
+        XDG_CONFIG_HOME="$E2E_KR_DIR/config" \
+        XDG_CACHE_HOME="$E2E_KR_DIR/cache" \
+        XDG_RUNTIME_DIR="$E2E_KR_DIR/run" \
+        DBUS_SESSION_BUS_ADDRESS="$E2E_DBUS_SESSION_BUS_ADDRESS" \
+        PATH="/usr/bin:/bin" \
+        gnome-keyring-daemon --unlock --foreground --components=secrets <<<"" >/dev/null 2>&1 &
+      E2E_KR_PID=$!
+      for _ in $(seq 1 100); do
+        if [[ -S "$E2E_KR_DIR/run/keyring/control" ]]; then
+          if ! command -v dbus-send >/dev/null 2>&1 \
+            || DBUS_SESSION_BUS_ADDRESS="$E2E_DBUS_SESSION_BUS_ADDRESS" dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.secrets 2>/dev/null | grep -q 'boolean true'; then
+            break
+          fi
+        fi
+        sleep 0.05
+      done
+    fi
+  else
+    echo "note: dbus-daemon or gnome-keyring-daemon not found; Electron safeStorage may be unavailable on Linux" >&2
+  fi
+fi
+
 if [[ "$os" == linux && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
   if command -v xvfb-run >/dev/null 2>&1; then
     echo "==> headless Linux: wrapping Playwright in xvfb-run"
-    exec xvfb-run -a -s "-screen 0 2200x1300x24" pnpm -C e2e exec playwright test "$@"
+    xvfb-run -a -s "-screen 0 2200x1300x24" pnpm -C e2e exec playwright test "$@"
+    exit $?
   fi
   echo "note: no DISPLAY/WAYLAND_DISPLAY and no xvfb-run; desktop Electron tests will skip" >&2
 fi
-exec pnpm -C e2e exec playwright test "$@"
+pnpm -C e2e exec playwright test "$@"
