@@ -283,7 +283,20 @@ export class Stream extends Duplex {
       const unaccepted = this.session.discardUnaccepted(this);
       this.session.forget(this.id);
       this.wake();
-      this.destroy(unaccepted ? undefined : errReset());
+      if (unaccepted) {
+        this.destroy();
+      } else if (this.listenerCount('error') > 0) {
+        this.destroy(errReset());
+      } else {
+        // A stream handed to an awaiting accept()/open() resolves on a Promise
+        // microtask, whereas destroy(err) emits on process.nextTick (which runs
+        // before Promise microtasks). Defer one microtask so the caller can
+        // attach an 'error' listener, and never emit an unhandled 'error'.
+        queueMicrotask(() => {
+          if (this.destroyed) return;
+          this.destroy(this.listenerCount('error') > 0 ? errReset() : undefined);
+        });
+      }
     }
   }
 

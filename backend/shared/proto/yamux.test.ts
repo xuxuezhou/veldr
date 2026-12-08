@@ -306,6 +306,53 @@ describe('TypeScript to TypeScript', () => {
     }
   });
 
+  test('SYN and RST in the same chunk while accept() awaits never throws an uncaught error', async () => {
+    const conn = new Duplex({
+      read() {},
+      write(_chunk, _encoding, cb) {
+        cb();
+      },
+    });
+    const server = new Session(conn, false, { keepAliveMs: 0 });
+    const uncaught: unknown[] = [];
+    const onUncaught = (e: unknown) => uncaught.push(e);
+    process.on('uncaughtException', onUncaught);
+    try {
+      const makeFrame = (flags: number, id: number) => {
+        const b = Buffer.alloc(12);
+        b[0] = 0; // version
+        b[1] = 1; // T_WINDOW
+        b.writeUInt16BE(flags, 2);
+        b.writeUInt32BE(id, 4);
+        b.writeUInt32BE(0, 8);
+        return b;
+      };
+      // Case 1: accept() waiter attaches an error listener on microtask resume.
+      const streamErrors: unknown[] = [];
+      const accepted1 = server.accept().then((st) => {
+        st.on('error', (e) => streamErrors.push(e));
+        return st;
+      });
+      conn.emit('data', Buffer.concat([makeFrame(0x1 /* SYN */, 1), makeFrame(0x8 /* RST */, 1)]));
+      const st1 = await accepted1;
+      await new Promise((r) => setTimeout(r, 20));
+      expect(st1.destroyed).toBe(true);
+      expect(streamErrors.map((e) => (e as NodeJS.ErrnoException).code)).toEqual(['ECONNRESET']);
+
+      // Case 2: accept() waiter attaches no error listener at all.
+      const accepted2 = server.accept();
+      conn.emit('data', Buffer.concat([makeFrame(0x1 /* SYN */, 3), makeFrame(0x8 /* RST */, 3)]));
+      const st2 = await accepted2;
+      await new Promise((r) => setTimeout(r, 20));
+      expect(st2.destroyed).toBe(true);
+      expect(server.closed).toBe(false);
+    } finally {
+      process.off('uncaughtException', onUncaught);
+      server.close();
+    }
+    expect(uncaught).toEqual([]);
+  });
+
   test('closing the session ends the streams and fails new ones', async () => {
     const [client, server] = await pair();
     const s = await client.open();

@@ -123,6 +123,9 @@ export class AgentSession implements MachineSession {
    * within timeoutMs; the stream and its reader after the reply. */
   async ask(h: Header, timeoutMs: number, signal?: AbortSignal): Promise<{ conn: Conn; reply: Reply }> {
     const stream = await this.mux.open();
+    // Avoid unhandled 'error' events if the peer resets or timeout/abort
+    // destroys the stream after reader.release().
+    stream.on('error', () => {});
     const reader = new Reader(stream);
     const kill = () => stream.destroy(new Error('no answer'));
     const t = setTimeout(kill, timeoutMs);
