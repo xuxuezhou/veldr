@@ -239,13 +239,15 @@ describe.skipIf(process.platform === 'win32')('InternalCoreServer', () => {
       await nextMatchingEvent(events, (n) => n.type === 'keep' && n.terminal === 't1');
 
       // Attach and emit visible output, OSC 0 title, and OSC 7501 status transitions.
+      // Emit working and wait for its event before emitting done: a PTY may coalesce
+      // back-to-back writes into a single DATA chunk, and VtTracker.feed emits only
+      // the final status snapshot of a chunk.
       const { stream } = await conn.attach({ terminal: 't1', cols: 80, rows: 24 });
       stream.write(
         Buffer.from(
           'printf "SCREEN_MARKER_42\\n"\n' +
             'printf "\\033]0;MyBuildTitle\\007"\n' +
-            'printf "\\033]7501;state=working;app=agent;msg=compiling;progress=50\\033\\\\"\n' +
-            'printf "\\033]7501;state=done;app=agent;msg=ready\\033\\\\"\n',
+            'printf "\\033]7501;state=working;app=agent;msg=compiling;progress=50\\033\\\\"\n',
         ),
       );
 
@@ -258,6 +260,8 @@ describe.skipIf(process.platform === 'win32')('InternalCoreServer', () => {
       );
       expect((statusWorking.data as { status: { app: string; progress: number }; reported: boolean }).status.app).toBe('agent');
       expect((statusWorking.data as { status: { progress: number } }).status.progress).toBe(50);
+
+      stream.write(Buffer.from('printf "\\033]7501;state=done;app=agent;msg=ready\\033\\\\"\n'));
 
       const statusDone = await nextMatchingEvent(
         events,
