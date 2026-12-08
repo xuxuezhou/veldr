@@ -107,7 +107,8 @@ const toPersisted = (t: ManagedTerminal): db.PersistedTerminal => ({
 
 const toRecord = (t: ManagedTerminal): Terminal => {
   const { sock_path: _sock, ...rest } = toPersisted(t);
-  return { ...rest, ...t.vt.statusSnapshot(), foreground: t.foreground ? { ...t.foreground } : null, screen: t.vt.screenText() };
+  const fg = t.foreground ? { ...t.foreground, argv: t.foreground.argv ? [...t.foreground.argv] : null } : null;
+  return { ...rest, ...t.vt.statusSnapshot(), foreground: fg, screen: t.vt.screenText() };
 };
 
 /** In-node `hc` Generation 1 terminal core backed by native `pty-holder`s and SQLite. */
@@ -550,15 +551,20 @@ export class InternalCoreServer {
     }
   }
 
+  private refreshForeground(term: ManagedTerminal): void {
+    if (term.meta.state !== 'live') return;
+    const next = resolveForeground(term.meta.pid, term.vt.cwd || term.meta.cwd, term.meta.argv);
+    if (!sameForeground(term.foreground, next)) {
+      term.foreground = next;
+      this.bus.emit({ type: 'foreground', terminal: term.meta.address, data: next, record: toRecord(term) });
+    }
+  }
+
   private pollForegrounds(): void {
     for (const term of this.terminals.values()) {
       if (term.meta.state !== 'live') continue;
       this.followCwd(term);
-      const next = resolveForeground(term.meta.pid, term.vt.cwd || term.meta.cwd, term.meta.argv);
-      if (!sameForeground(term.foreground, next)) {
-        term.foreground = next;
-        this.bus.emit({ type: 'foreground', terminal: term.meta.address, data: next, record: toRecord(term) });
-      }
+      this.refreshForeground(term);
     }
   }
 
@@ -635,7 +641,7 @@ export class InternalCoreServer {
       if (method === 'terminal.get') {
         const term = this.needTerminal(cli, id, target);
         if (!term) return;
-        if (term.meta.state === 'live') term.foreground = resolveForeground(term.meta.pid, term.vt.cwd || term.meta.cwd, term.meta.argv);
+        this.refreshForeground(term);
         return cli.reply(id, toRecord(term));
       }
       if (method === 'terminal.read') {

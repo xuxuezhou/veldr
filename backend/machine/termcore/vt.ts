@@ -614,6 +614,13 @@ export function processCwd(pid: number | null | undefined): string | null {
   return null;
 }
 
-/** Whether two foreground snapshots refer to the same process and directory. */
+function sameArgv(a: readonly string[] | null, b: readonly string[] | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Whether two foreground snapshots refer to the same process, argv and directory. */
 export const sameForeground = (a: Foreground | null, b: Foreground | null): boolean =>
-  !a || !b ? a === b : a.pid === b.pid && a.name === b.name && a.cwd === b.cwd;
+  !a || !b ? a === b : a.pid === b.pid && a.name === b.name && a.cwd === b.cwd && sameArgv(a.argv, b.argv);

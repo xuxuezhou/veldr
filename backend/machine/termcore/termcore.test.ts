@@ -29,7 +29,7 @@ import { FakeCore } from '../testdata/fakehc.ts';
 import { EventBus } from './events.ts';
 import { execInHolder } from './holder.ts';
 import { InternalCoreServer } from './server.ts';
-import { VtTracker } from './vt.ts';
+import { VtTracker, sameForeground } from './vt.ts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const BUILD_SH = posix.join(REPO_ROOT, 'native/build.sh');
@@ -799,5 +799,66 @@ describe.skipIf(process.platform === 'win32')('InternalCoreServer', () => {
     expect(joined).toContain('"method":"missed"');
     expect(joined).toContain('"address":"t1"');
     sub.close();
+  });
+
+  test('unit: sameForeground compares argv element-by-element alongside pid, name and cwd', () => {
+    const base = { pid: 42, name: 'sh', argv: ['/bin/sh', '-c', 'exec /tmp/claude'], cwd: '/tmp' };
+    expect(sameForeground(null, null)).toBe(true);
+    expect(sameForeground(base, null)).toBe(false);
+    expect(sameForeground(base, { ...base, argv: ['/bin/sh', '-c', 'exec /tmp/claude'] })).toBe(true);
+    expect(sameForeground(base, { ...base, argv: ['/bin/sh', '/tmp/claude'] })).toBe(false);
+    expect(sameForeground(base, { ...base, argv: ['/bin/sh', '-c', 'exec /tmp/codex'] })).toBe(false);
+    expect(sameForeground(base, { ...base, argv: null })).toBe(false);
+    expect(sameForeground({ ...base, argv: null }, { ...base, argv: null })).toBe(true);
+    expect(sameForeground({ ...base, argv: [] }, { ...base, argv: null })).toBe(false);
+    expect(sameForeground(base, { ...base, pid: 43 })).toBe(false);
+    expect(sameForeground(base, { ...base, name: 'bash' })).toBe(false);
+    expect(sameForeground(base, { ...base, cwd: '/var' })).toBe(false);
+  });
+
+  test('same-pid exec changing argv emits a foreground event via poll and terminal.get', async () => {
+    for (const mode of ['poll', 'get'] as const) {
+      const dirs = nextDirs(`fg-${mode}`);
+      const go = posix.join(dirs.home, 'go');
+      const ready = posix.join(dirs.home, 'ready');
+      const script = posix.join(dirs.home, 'target-agent');
+      writeFileSync(script, `#!/bin/sh\necho ready > '${ready}'\nsleep 30\n`, { mode: 0o755 });
+      const core = new InternalCoreServer({
+        dirs,
+        session: `sess-fg-${mode}`,
+        ptyHolderBin: holderBin,
+        heartbeatMs: 0,
+        foregroundPollMs: mode === 'poll' ? 40 : 0,
+      });
+      cleanupCores.push(core);
+      await core.start();
+      const { conn } = await dialCore(core.socketPath);
+      try {
+        const { events } = await conn.subscribe({});
+        const term = await conn.call<Terminal>('terminal.run', {
+          argv: ['/bin/sh', '-c', `while [ ! -e '${go}' ]; do sleep 0.02; done; exec /bin/sh '${script}'`],
+          cwd: dirs.home,
+        });
+        await nextMatchingEvent(events, (n) => n.type === 'created' && n.terminal === term.address);
+        writeFileSync(go, '');
+        await waitFor(() => existsSync(ready), 5000, 'exec target ready');
+        if (mode === 'get') {
+          await conn.call<Terminal>('terminal.get', { terminal: term.address });
+        }
+        const fgEv = await nextMatchingEvent(
+          events,
+          (n) =>
+            n.type === 'foreground' &&
+            n.terminal === term.address &&
+            (n.data as { pid?: number; argv?: string[] | null } | null)?.pid === term.pid &&
+            Array.isArray((n.data as { argv?: string[] | null } | null)?.argv) &&
+            (n.data as { argv: string[] }).argv.some((a) => a.includes('target-agent')),
+        );
+        expect(fgEv.terminal).toBe(term.address);
+        events.close();
+      } finally {
+        conn.close();
+      }
+    }
   });
 });
