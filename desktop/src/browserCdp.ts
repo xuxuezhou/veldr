@@ -446,10 +446,11 @@ export class BrowserCdpController {
     };
     wc.debugger.on?.('detach', onDebuggerDetach);
 
+    // Keep the op timeout timer ref'd until finally clears it so a hung
+    // operation always aborts instead of letting the event loop exit.
     const timer = setTimeout(() => {
       opAbort.abort(new CdpOpError('timeout', `CDP action '${action}' timed out after ${requestedTimeout}ms`));
     }, requestedTimeout);
-    timer.unref?.();
 
     let attachedHere = false;
     try {

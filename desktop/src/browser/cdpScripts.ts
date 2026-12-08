@@ -239,11 +239,12 @@ export function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
       clearTimeout(t);
       reject(signal.reason ?? new Error('aborted'));
     };
+    // Keep the sleep timer ref'd until resolved or aborted so awaited waits
+    // cannot let the event loop exit while the Promise is still pending.
     const t = setTimeout(() => {
       signal.removeEventListener('abort', onAbort);
       resolve();
     }, ms);
-    t.unref?.();
     signal.addEventListener('abort', onAbort, { once: true });
   });
 }
