@@ -238,7 +238,10 @@ export class Desktop {
           [`${PREFIX}AGENT_DIR`]: paths.agents,
           [`${PREFIX}SEED_DIR`]: o.codeServerSeed,
           ...(screenshotMode ? { [`${PREFIX}SCREENSHOT_MODE`]: '1' } : {}),
+          // Forward the caller's X11 authorization file alongside DISPLAY
+          // (e.g. xvfb-run's temporary Xauthority) since HOME is isolated.
           DISPLAY: process.env.DISPLAY,
+          XAUTHORITY: process.env.DISPLAY ? process.env.XAUTHORITY || undefined : undefined,
           WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
           ...o.env,
         }),
