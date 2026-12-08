@@ -40,6 +40,7 @@ import {
   ENV_PREFIX,
   HubHost,
   hubEnv,
+  hubSpawnSpec,
   nodeInstance,
   resolveRtcBin,
   stdioChild,
@@ -242,10 +243,11 @@ export async function bootApp(
     isPackaged: app.isPackaged,
     platform,
   });
+  const hubSpawn = hubSpawnSpec(devMode.hubCommand, devMode.hubArgs, platform);
   const spawner: HubSpawner = {
     fork: () =>
       stdioChild(
-        spawn(devMode.hubCommand, [...devMode.hubArgs], {
+        spawn(hubSpawn.command, hubSpawn.args, {
           stdio: ['pipe', 'pipe', 'pipe'],
           env: hubEnv(process.env, home, platform),
           cwd: home,

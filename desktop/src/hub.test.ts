@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import type { ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -25,6 +25,7 @@ import {
   HubHost,
   hubEnv,
   hubInstance,
+  hubSpawnSpec,
   DesktopError,
   isChannelId,
   nodeInstance,
@@ -680,5 +681,57 @@ test('resolveRtcBin checks real regular files on disk and HubHost forwards optio
     await hostB.stop();
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('hubSpawnSpec passes through on macOS/Windows and closes inherited fds >= 3 on Linux', async () => {
+  assert.deepEqual(hubSpawnSpec('/opt/hub-bin', ['desktop', '--flag'], 'darwin'), {
+    command: '/opt/hub-bin',
+    args: ['desktop', '--flag'],
+  });
+  assert.deepEqual(hubSpawnSpec('C:\\hub.exe', ['desktop'], 'win32'), {
+    command: 'C:\\hub.exe',
+    args: ['desktop'],
+  });
+
+  const linux = hubSpawnSpec('/opt/hub-bin', ['desktop', 'arg with space $HOME'], 'linux', (p) => p === '/bin/bash');
+  assert.equal(linux.command, '/bin/bash');
+  assert.equal(linux.args[0], '-c');
+  assert.equal(linux.args[2], 'bash');
+  assert.deepEqual(linux.args.slice(3), ['/opt/hub-bin', 'desktop', 'arg with space $HOME']);
+  assert.deepEqual(
+    hubSpawnSpec('/opt/hub-bin', ['desktop'], 'linux', () => false),
+    { command: '/opt/hub-bin', args: ['desktop'] },
+  );
+
+  if (process.platform === 'linux') {
+    const dir = mkdtempSync(join(tmpdir(), 'hub-spawn-fds-'));
+    const marker = join(dir, 'leaked-marker');
+    writeFileSync(marker, 'secret');
+    const fdA = openSync(marker, 'r');
+    const fdB = openSync(marker, 'r');
+    try {
+      const probe = 'for f in /proc/self/fd/*; do readlink "$f" 2>/dev/null || :; done; printf "ARG=%s\\n" "$1"';
+      const spec = hubSpawnSpec('/bin/sh', ['-c', probe, 'probe', 'keep $HOME literal'], 'linux');
+      // Pass marker on both a low fd (3) and a high fd (15, beyond dash's 0-9 limit).
+      const stdio: Array<'pipe' | 'ignore' | number> = ['pipe', 'pipe', 'pipe', fdA];
+      while (stdio.length < 15) stdio.push('ignore');
+      stdio.push(fdB);
+      const out = await new Promise<string>((resolve, reject) => {
+        const child = spawn(spec.command, spec.args, { stdio });
+        let stdout = '';
+        let stderr = '';
+        child.stdout?.on('data', (d: Buffer) => (stdout += d.toString('utf8')));
+        child.stderr?.on('data', (d: Buffer) => (stderr += d.toString('utf8')));
+        child.on('error', reject);
+        child.on('close', (code) => (code === 0 ? resolve(stdout) : reject(new Error(`exit ${code}: ${stderr}`))));
+      });
+      assert.ok(!out.includes('leaked-marker'), `child inherited marker fd:\n${out}`);
+      assert.ok(out.includes('ARG=keep $HOME literal'), `argument was mangled:\n${out}`);
+    } finally {
+      closeSync(fdA);
+      closeSync(fdB);
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });

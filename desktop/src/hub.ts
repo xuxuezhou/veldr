@@ -113,6 +113,28 @@ export function hubEnv(env: NodeJS.ProcessEnv, home: string, platform: Platform)
   return { ...clean, PATH: paths.filter(Boolean).join(posix.delimiter) };
 }
 
+/** On Linux, Chromium inside Electron leaves internal IPC and debugging
+ * sockets open without FD_CLOEXEC; Node's `child_process.spawn` (libuv) does
+ * not close inherited fds >= 3. Close them in bash (dash only supports fds
+ * 0-9 in `exec N<&-`) before `exec`ing the built-in hub so it never inherits
+ * Electron's sockets or TCP debug listeners. */
+const LINUX_CLOSE_FDS_SH =
+  'for f in /proc/self/fd/*; do fd=${f##*/}; case "$fd" in ""|*[!0-9]*|0|1|2) ;; *) eval "exec ${fd}<&-" 2>/dev/null || : ;; esac; done; exec "$@"';
+
+/** Command and arguments used to spawn the built-in hub process. */
+export function hubSpawnSpec(
+  command: string,
+  args: readonly string[],
+  platform: Platform = process.platform as Platform,
+  exists: (path: string) => boolean = isExistingFile,
+): { command: string; args: string[] } {
+  if (platform === 'linux') {
+    const bash = ['/bin/bash', '/usr/bin/bash'].find((p) => exists(p));
+    if (bash) return { command: bash, args: ['-c', LINUX_CLOSE_FDS_SH, 'bash', command, ...args] };
+  }
+  return { command, args: [...args] };
+}
+
 function isExistingFile(path: string): boolean {
   try {
     return statSync(path).isFile();
