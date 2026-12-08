@@ -846,26 +846,38 @@ describe.skipIf(process.platform === 'win32')('InternalCoreServer', () => {
       const { conn } = await dialCore(core.socketPath);
       try {
         const { events } = await conn.subscribe({});
+        const wrapperArgv = ['/bin/sh', '-c', `while [ ! -e '${go}' ]; do sleep 0.02; done; exec /bin/sh '${script}'`];
         const term = await conn.call<Terminal>('terminal.run', {
-          argv: ['/bin/sh', '-c', `while [ ! -e '${go}' ]; do sleep 0.02; done; exec /bin/sh '${script}'`],
+          argv: wrapperArgv,
           cwd: dirs.home,
         });
         await nextMatchingEvent(events, (n) => n.type === 'created' && n.terminal === term.address);
+        const pid = term.pid!;
+        expect(pid).toBeGreaterThan(0);
+        // Confirm the initial foreground is still the `-c` wrapper before releasing `go`.
+        const before = await conn.call<Terminal>('terminal.get', { terminal: term.address });
+        expect(before.foreground?.pid).toBe(pid);
+        expect(before.foreground?.argv).toEqual(wrapperArgv);
+
         writeFileSync(go, '');
         await waitFor(() => existsSync(ready), 5000, 'exec target ready');
         if (mode === 'get') {
           await conn.call<Terminal>('terminal.get', { terminal: term.address });
         }
-        const fgEv = await nextMatchingEvent(
-          events,
-          (n) =>
-            n.type === 'foreground' &&
-            n.terminal === term.address &&
-            (n.data as { pid?: number; argv?: string[] | null } | null)?.pid === term.pid &&
-            Array.isArray((n.data as { argv?: string[] | null } | null)?.argv) &&
-            (n.data as { argv: string[] }).argv.some((a) => a.includes('target-agent')),
-        );
-        expect(fgEv.terminal).toBe(term.address);
+        const fgEv = await nextMatchingEvent(events, (n) => {
+          if (n.type !== 'foreground' || n.terminal !== term.address) return false;
+          const fg = n.data as { pid?: number; argv?: string[] | null } | null;
+          return (
+            fg !== null &&
+            fg.pid === pid &&
+            Array.isArray(fg.argv) &&
+            fg.argv.length === 2 &&
+            fg.argv[0] === '/bin/sh' &&
+            fg.argv[1] === script
+          );
+        });
+        expect((fgEv.data as { pid: number; argv: string[] }).pid).toBe(pid);
+        expect((fgEv.data as { pid: number; argv: string[] }).argv).toEqual(['/bin/sh', script]);
         events.close();
       } finally {
         conn.close();
