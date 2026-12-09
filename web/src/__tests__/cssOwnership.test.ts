@@ -164,7 +164,8 @@ for (const f of files) {
   const stylesheets: string[] = [];
   const all: string[] = [];
   for (const { spec, dynamic } of graph.imports(text)) {
-    const target = graph.resolveModule(f, spec);
+    const resolved = graph.resolveModule(f, spec);
+    const target = resolved ? fs.realpathSync(resolved) : null;
     if (target && known.has(target)) {
       all.push(target);
       if (!dynamic) staticDeps.push(target);
@@ -175,7 +176,7 @@ for (const f of files) {
   modules.set(f, { deps: all, staticDeps, importers: [], stylesheets, text });
 }
 
-const ENTRY = `${SRC}/main.tsx`;
+const ENTRY = fs.realpathSync(`${SRC}/main.tsx`);
 const reachable = new Set<string>();
 for (const stack = [ENTRY]; stack.length;) {
   const m = stack.pop()!;
@@ -237,7 +238,7 @@ function guaranteed(m: string): Set<string> {
 
 /** Every class a selector of any stylesheet names, and where. */
 const definedIn = new Map<string, Set<string>>();
-const sheets = new Set<string>(withImports(`${SRC}/styles.css`));
+const sheets = new Set<string>(withImports(fs.realpathSync(`${SRC}/styles.css`)));
 for (const m of modules.values()) for (const s of m.stylesheets) for (const t of withImports(s)) sheets.add(t);
 for (const sheet of sheets) {
   const text = fs
