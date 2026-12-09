@@ -6,9 +6,11 @@
 // opens one fixed URL, a path it works out itself, and its own bundle.
 
 import * as nodeFs from 'node:fs';
-import { join, resolve } from 'node:path';
+import { posix } from 'node:path';
 import { SLUG } from '../../backend/shared/lib/brand';
 import type { Platform } from './platform';
+
+const { join, resolve } = posix;
 
 /** System Settings at Privacy & Security › Full Disk Access. */
 export const FULL_DISK_ACCESS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles';

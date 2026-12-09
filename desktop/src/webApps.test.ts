@@ -63,7 +63,7 @@ test(
     // Symlink must never be followed or deleted.
     const outside = join(userData, 'outside-target');
     mkdirSync(outside, { recursive: true });
-    symlinkSync(outside, join(partDir, 'profile-symlink'));
+    symlinkSync(outside, join(partDir, 'profile-symlink'), process.platform === 'win32' ? 'junction' : 'dir');
 
     let hubOk = false;
     let hubProfiles = ['work', 'personal'];

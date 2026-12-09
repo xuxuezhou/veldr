@@ -581,7 +581,7 @@ test('cleanupOrphanedHubDirs removes unlisted hub-* partition dirs while preserv
 
     const outside = join(dir, 'outside-target');
     await mkdir(outside, { recursive: true });
-    await symlink(outside, join(partDir, `${HUB_DIR_PREFIX}symlink-escape`));
+    await symlink(outside, join(partDir, `${HUB_DIR_PREFIX}symlink-escape`), process.platform === 'win32' ? 'junction' : 'dir');
 
     const removed = cleanupOrphanedHubDirs(dir, new Set(['kept-hub']), 'linux');
     assert.deepEqual(removed, [`${HUB_DIR_PREFIX}stale-hub`]);
