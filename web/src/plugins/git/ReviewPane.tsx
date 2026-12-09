@@ -181,6 +181,9 @@ export function ReviewPane({ m, view, focused }: PaneViewProps) {
         if (!undoStack.current.includes(mv)) return;
         undoStack.current = undoStack.current.filter((x) => x !== mv);
         perform(inverse(mv), { undoable: false });
+        // The clicked toast goes away and would leave focus on the page's
+        // body: give the keys back to the queue so review goes on.
+        rootRef.current?.focus({ preventScroll: true });
       });
     },
     [m, repo],

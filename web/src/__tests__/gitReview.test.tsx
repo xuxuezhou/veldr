@@ -169,10 +169,13 @@ describe('ReviewPane', () => {
 
     const toast = useStore.getState().toasts.at(-1)!;
     expect(toast.msg).toBe(t('git.review.markedMany', { n: 2 }));
+    // Clicking the toast takes focus from the queue; its Undo gives the keys back.
+    (document.activeElement as HTMLElement | null)?.blur();
     await act(async () => toast.action!.run());
     await flush();
     expect(sent[1]!.method).toBe('DELETE');
     expect(rowsOf('unreviewed')).toHaveLength(3);
+    expect(document.activeElement).toBe(host.querySelector('.git-review'));
 
     // Marked again, then back with U from the Reviewed section.
     await key({ key: ' ' });
