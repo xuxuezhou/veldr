@@ -26,7 +26,8 @@ import type * as MonacoNs from 'monaco-editor';
 import { useSettings } from '../../settings';
 import { useStore } from '../../state/store';
 import type { MonacoEditorMount } from '../monacoHooks';
-import { aiApi, sliceUtf8Head, sliceUtf8Tail } from './api';
+import { sliceUtf8Head, sliceUtf8Tail } from '../../lib/utf8';
+import { aiApi } from './api';
 import { recordAiEvent } from './events';
 import { useAi } from './state';
 

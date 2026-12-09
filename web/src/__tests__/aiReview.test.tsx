@@ -28,7 +28,7 @@ import {
   type ZoneEditor,
 } from '../plugins/ai/DiffReview';
 import { MAX_DIFF_BYTES, MAX_DIFF_LINE_LENGTH } from '../plugins/files/quickDiff';
-import { computeRawLineChanges, extractReviewHunks, hunkKey, type ReviewHunk } from '../plugins/ai/hunks';
+import { computeRawLineChanges, extractReviewHunks, hunkKey, type ReviewHunk } from '../lib/hunks';
 import { aiApi, type ReviewRunResponse } from '../plugins/ai/api';
 import {
   diffReview,

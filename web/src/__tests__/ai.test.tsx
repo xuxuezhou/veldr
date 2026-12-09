@@ -5,11 +5,12 @@ import { act, createElement } from 'react';
 import { t } from '../i18n';
 import { setToastSink } from '../ui/toast';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultTargetLanguage, sliceUtf8Head, sliceUtf8Tail } from '../plugins/ai/api';
+import { defaultTargetLanguage } from '../plugins/ai/api';
+import { sliceUtf8Head, sliceUtf8Tail } from '../lib/utf8';
 import { CommitButton } from '../plugins/ai/CommitButton';
 import { useDictation } from '../plugins/ai/dictation';
 import { DiffToolbarReview } from '../plugins/ai/DiffReview';
-import { computeRawLineChanges, extractReviewHunks } from '../plugins/ai/hunks';
+import { computeRawLineChanges, extractReviewHunks } from '../lib/hunks';
 import {
   allowMultiline,
   BYTES_PER_TOKEN,

@@ -23,7 +23,7 @@ import { useProviders } from '../../ai/providers';
 import { GitAiHooksService, serviceRegistry } from '../platform';
 import { registerMonacoEditorHook } from '../monacoHooks';
 import { addEditorMenuItems, editorSelection } from '../monacoMenu';
-import { sliceUtf8Head, sliceUtf8Tail } from './api';
+import { sliceUtf8Head, sliceUtf8Tail } from '../../lib/utf8';
 import { dictationAvailable } from './available';
 import { BatchReviewButton } from './BatchReview';
 import { CommitButton } from './CommitButton';

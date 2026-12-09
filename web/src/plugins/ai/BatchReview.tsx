@@ -30,7 +30,8 @@ import {
   type ReviewItemResult,
 } from './api';
 import { cachedBadge, ReviewSource } from './DiffReview';
-import { chunkReviewFiles, extractReviewHunks, hunkKey } from './hunks';
+import { extractReviewHunks, hunkKey } from '../../lib/hunks';
+import { chunkReviewFiles } from './hunks';
 import { useEscapeLayer } from './escape';
 import { useAi } from './state';
 import { StatusBadge } from '../../ui/Badge';
