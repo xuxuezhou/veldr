@@ -179,7 +179,7 @@ host() { # helper out
     pty-holder)
       local ld=()
       [[ "$(uname -s)" == Linux ]] && ld=(-lutil)
-      "${CC:-cc}" "${CFLAGS[@]}" -o "$dest" "$here/pty-holder/pty-holder.c" "${ld[@]}"
+      "${CC:-cc}" "${CFLAGS[@]}" -o "$dest" "$here/pty-holder/pty-holder.c" ${ld[@]+"${ld[@]}"}
       chmod 0755 "$dest"
       ;;
     quic | rtc)

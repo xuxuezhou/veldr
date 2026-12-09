@@ -260,17 +260,21 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native
+          path: dist/native
+      - run: pnpm -C backend install --frozen-lockfile
       - if: runner.os == 'macOS'
-        run: pnpm -C backend install --frozen-lockfile && pnpm -C backend test
+        run: pnpm -C backend test
         env:
           EXTENDED_TESTS: 1
       - if: runner.os == 'Windows'
-        run: pnpm -C backend install --frozen-lockfile && pnpm -C backend test:hub
+        run: pnpm -C backend test:hub
         env:
           EXTENDED_TESTS: 1
       - if: runner.os != 'Linux'
         run: |
-          pnpm -C backend install --frozen-lockfile
           bun backend/scripts/fetch-deps.ts --only vt
           pnpm -C web install --frozen-lockfile && pnpm -C web test
         env:
@@ -286,10 +290,6 @@ jobs:
         with:
           name: ui
           path: dist/ui
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: native
-          path: dist/native
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: runner.os == 'Windows'
         with:
