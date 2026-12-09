@@ -59,11 +59,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  position: relative;
+  flex: 0 1 220px;
   height: var(--tab-row);
   min-width: 140px;
   max-width: 100%;
-  padding: 0 6px 0 14px;
-  border-radius: var(--radius-sm);
+  padding: 0 6px 0 12px;
+  border-radius: 8px;
   cursor: pointer;
   color: var(--fg-dim);
   white-space: nowrap;
@@ -77,6 +79,17 @@
 .tab:hover {
   background: var(--bg-2);
 }
+/* As in Chrome: a thin line parts two tabs that are neither shown nor
+   under the pointer. */
+.tab:not(.active):not(:hover) + .tab:not(.active):not(:hover)::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 25%;
+  bottom: 25%;
+  width: 1px;
+  background: var(--line-2);
+}
 /* The settings tab (Workspace.tsx SettingsTabItem): the page's own, after
    the layout's; its short label is never cut. */
 .settings-tab {
@@ -89,7 +102,7 @@
   color: var(--fg);
   box-shadow:
     inset 0 0 0 1px var(--line-2),
-    inset 0 -2px 0 var(--accent);
+    0 1px 3px rgb(0 0 0 / 0.25);
 }
 .tab-close,
 .tab-pin {
@@ -200,12 +213,6 @@
   .tab-switcher {
     animation: none;
   }
-}
-/* A tab the user has not named shows its position, as a short number. */
-.tab-num {
-  min-width: 1.4ch;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 /* A tab of VS Code, a chat, or a preview alone: its mark before its name. */
 .tab-kind.lucide,

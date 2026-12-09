@@ -1,5 +1,6 @@
 // Colored vector agent icon for terminal tabs (used in Workspace.tsx with a
 // minimal 2-line hook so edits to Workspace.tsx stay tiny and collision-free).
+import { SquareTerminal } from 'lucide-react';
 import { memo } from 'react';
 import { agentOf } from '../../lib/machine';
 import { useTerms } from '../../state/terms';
@@ -21,6 +22,6 @@ export const TerminalTabAgentIcon = memo(function TerminalTabAgentIcon({ m, tab 
     return undefined;
   });
 
-  if (!agent) return null;
+  if (!agent) return <SquareTerminal className="tab-kind" />;
   return <AgentIcon kind={agent} className="tab-kind" />;
 });

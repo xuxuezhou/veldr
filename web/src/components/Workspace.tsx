@@ -12,7 +12,7 @@ import {
   ratioFromPointerPx,
   type PixelDivider,
 } from '../term/pixelLayout';
-import { actions, current, focusPaneInLayout, paneRects, paneTitle, tabLabel, tabName, tabStatus } from '../actions';
+import { actions, current, focusPaneInLayout, paneRects, paneTitle, tabName, tabStatus } from '../actions';
 import { withView } from '../state/panes';
 import { TerminalView } from './TerminalView';
 import { TerminalTabAgentIcon } from './terminalPreview/TerminalTabAgentIcon';
@@ -418,7 +418,7 @@ const TabItem = memo(function TabItem({
       ) : (
         <>
           <TerminalTabAgentIcon m={m} tab={tb} />
-          <span className="tab-label tab-num">{tabLabel(tb, index)}</span>
+          <span className="tab-label ellipsis">{name}</span>
         </>
       )}
       {count > 1 && <Columns2 className="tab-split" aria-label={t('workspace.paneCount', { n: count })} />}

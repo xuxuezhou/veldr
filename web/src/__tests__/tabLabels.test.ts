@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// What tabs are called: a tab the user has not named shows its number in
-// the tab bar, with its terminal's title in the tooltip; elsewhere an
+// What tabs are called: a tab the user has not named shows its focused
+// pane's title in the tab bar, as a browser shows a page's; elsewhere an
 // agent's tab is named with its workspace ("website · 2"), never by a bare
 // number.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,9 +79,9 @@ describe('tab labels', () => {
 
   const tabs = () => Array.from(host.querySelectorAll<HTMLElement>('.tab'));
 
-  it('shows numbers for tabs without a name, the name otherwise, the title in the tooltip', async () => {
+  it('shows the title for tabs without a name, the name otherwise, the title in the tooltip', async () => {
     await act(async () => root.render(createElement(Workspace)));
-    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual(['1', 'server', '3']);
+    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual(['yutong@nus-ws-1:~', 'server', '✳ Fix the tests']);
     expect(tabs()[0].title).toBe(
       'yutong@nus-ws-1:~ · double-click to rename · drag to reorder, out of the window for a new window · middle-click to close · ⌘/Ctrl- or Shift-click to select several',
     );
@@ -105,21 +105,27 @@ describe('tab labels', () => {
     expect(hub.model.layout('m')!.workspaces[0].tabs[0].pinned).toBe(true);
   });
 
-  it('shows a tab of VS Code or a preview alone by its mark and name, a tab with a terminal by its number', async () => {
+  it('shows a tab of VS Code or a preview alone by its mark and name, a tab with a terminal by the title of its focused pane', async () => {
     hub.model.mutate('m', (l) => L.splitPane(l, 't1', 'horizontal', { code: { id: 'c2', folder: '/home/u' } }));
     hub.model.mutate('m', (l) => L.openPane(l, { code: { id: 'c1', folder: '/home/u/src/website' } }));
     hub.model.mutate('m', (l) => L.openPane(l, { preview: { id: 'p1', path: '/home/u/src/website/plot.png' } }));
     await act(async () => root.render(createElement(Workspace)));
-    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual(['1', 'server', '3', 'website', 'plot.png']);
+    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual([
+      '~',
+      'server',
+      '✳ Fix the tests',
+      'website',
+      'plot.png',
+    ]);
     expect(tabs()[3].querySelector('.code-icon')).not.toBeNull();
     expect(tabs()[3].title).toContain('VS Code · ~/src/website');
     expect(tabs()[4].title).toContain('Preview · ~/src/website/plot.png');
-    // A terminal with VS Code beside it: its number and the split mark.
+    // A terminal with VS Code beside it: the split mark.
     expect(tabs()[0].querySelector('.code-icon')).toBeNull();
     expect(tabs()[0].querySelector('.tab-split')).not.toBeNull();
   });
 
-  it('renames in place starting from the title; unchanged keeps the number, emptied gives it back', async () => {
+  it('renames in place starting from the title; unchanged keeps the title, emptied gives it back', async () => {
     await act(async () => root.render(createElement(Workspace)));
     const rename = async (index: number, value: string | null) => {
       await act(async () => useStore.getState().setRenaming({ kind: 'tab', m: 'm', id: `wwwwwwww:${index}` }));
@@ -135,7 +141,7 @@ describe('tab labels', () => {
     expect(await rename(1, '')).toBe('server');
     expect(hub.layout('m')?.workspaces[0].tabs[1].name).toBeUndefined();
     await rename(0, 'docs');
-    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual(['docs', '2', '3']);
+    expect(tabs().map((t) => t.querySelector('.tab-label')?.textContent)).toEqual(['docs', 'yutong@nus-ws-1:~', '✳ Fix the tests']);
   });
 
   it('names an agent elsewhere by its workspace and tab', async () => {
