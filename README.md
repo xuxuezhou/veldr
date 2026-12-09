@@ -23,7 +23,7 @@ A desktop-first, multi-machine, agent-native IDE: the terminals, coding agents a
 - **`veldr` in every terminal.** `veldr FILE` in a terminal the app started opens the file in your window's editor, as VS Code's `code FILE` does ([49](docs/features/49-terminal-command.md)).
 - **Formulas.** Rest the pointer on a LaTeX formula an agent printed to see it typeset and copy its source ([19](docs/features/19-formulas-in-panes.md)).
 - **File explorer.** A tree of the machine's files that follows the focused terminal, and an editor whose saves never overwrite a change made on the machine ([28](docs/features/28-file-explorer.md)).
-- **Git.** VS Code's Source Control and Git Graph without VS Code, for the focused pane's repository on any machine ([31](docs/features/31-git.md)).
+- **Git.** VS Code's Source Control and Git Graph without VS Code, for the focused pane's repository on any machine ([31](docs/features/31-git.md)); a review queue walks the branch's history hunk by hunk, each with a one-sentence AI summary, and keeps what you marked reviewed on the hub for all your devices ([31](docs/features/31-git.md#review-queue)).
 - **Project search.** Find text in a folder on any machine, as VS Code's search view does ([41](docs/features/41-project-search.md)).
 - **Browser and port forwards.** Browser tabs show a machine's `localhost` services through port forwards made when you open them, with Web Apps pinned in the sidebar and separate identity profiles ([32](docs/features/32-browser-and-ports.md), [45](docs/features/45-web-apps.md)).
 - **System monitor and task manager.** CPU, memory, GPUs, network, disks and a process tree of each machine ([34](docs/features/34-system-monitor.md)).

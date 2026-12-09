@@ -8,7 +8,7 @@
 //   updated in place as reviews run. (The diff editor's modified side has no
 //   glyph margin: the rows are the hunks' only controls.)
 // - Hunks come from the editor's two models through the same algorithm as
-//   batch review (hunks.ts) and are matched strictly by (hunkId, contentHash)
+//   batch review (lib/hunks.ts) and are matched strictly by (hunkId, contentHash)
 //   against the active snapshot, dropping stale annotations on diff update/edit.
 // - Shows the file's cached explanations: the toolbar's "Cached n" (the hub's
 //   entries for the file, which it clears) and each card's "Cached · age"
@@ -28,7 +28,8 @@ import { useStore } from '../../state/store';
 import { hasBinaryNul, isDiffSafeText, MAX_DIFF_BYTES } from '../../lib/lineDiff';
 import { GitAiHooksService, serviceRegistry, useService, type GitDiffReviewContext } from '../platform';
 import { AiError, aiApi, aiErrorText, fixedInSettings, notReadyTitle, openTaskSettings, sourceLabel, type ReviewItemResult } from './api';
-import { chunkReviewFiles, extractReviewHunks, hunkKey, type ReviewHunk } from './hunks';
+import { extractReviewHunks, hunkKey, type ReviewHunk } from '../../lib/hunks';
+import { chunkReviewFiles } from './hunks';
 import { useAi } from './state';
 import { Badge } from '../../ui/Badge';
 import { CopyButton } from '../../ui/CopyButton';

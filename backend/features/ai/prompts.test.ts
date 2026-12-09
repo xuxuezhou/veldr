@@ -17,6 +17,7 @@ describe('AI prompts & prompt-injection fencing', () => {
     expect(PROMPT_VERSION).toEqual({
       commit: 'v2',
       review: 'v1',
+      reviewBrief: 'brief-v1',
       explain: 'v1',
       translate: 'v3',
       polish: 'v2',

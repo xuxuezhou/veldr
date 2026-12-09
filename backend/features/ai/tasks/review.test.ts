@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Fail } from '#kernel/fail.ts';
 import { openShared } from '#shared/store/index.ts';
 import { AiStore, MemoryAiStore } from '../store.ts';
+import { PROMPT_VERSION } from '../prompts.ts';
 import type { ReviewRunRequest } from '../protocol.ts';
 import { computeReviewCacheKey, parseReviewOutput, ReviewService } from './review.ts';
 
@@ -302,6 +303,41 @@ describe('ReviewService', () => {
     });
     expect(quiet.items[0]).toMatchObject({ status: 'ok', model: 'gpt-4.1-mini' });
     expect(quiet.model).toBe('gpt-4.1-mini');
+  });
+
+  // The review queue's one sentence per hunk: asked for in its own words,
+  // and cached apart from the full explanation of the same hunk.
+  test('a brief review asks for one sentence and never mixes with the full explanation', async () => {
+    const svc = new ReviewService(new MemoryAiStore());
+    const systems: string[] = [];
+    const exec = (summary: string) => ({
+      provider: 'openai',
+      model: 'gpt-4.1-mini',
+      signal: new AbortController().signal,
+      generate: async (g: { system: string }) => {
+        systems.push(g.system);
+        return { text: JSON.stringify({ items: [{ hunkId: 'p0_h1', summary }] }), model: '' };
+      },
+    });
+    const brief = await svc.run(makeReq({ brief: true }), exec('Checks the input before using it.'));
+    expect(brief.promptVersion).toBe(PROMPT_VERSION.reviewBrief);
+    expect(systems[0]).toContain('exactly one short sentence');
+    // The full explanation is not the brief one's cache entry.
+    const fullMiss = await svc.run(makeReq({ cacheOnly: true }), exec('unused'));
+    expect(fullMiss.items[0]).toMatchObject({ status: 'unavailable', reason: 'cache_miss' });
+    const full = await svc.run(makeReq(), exec('A longer explanation.'));
+    expect(systems[1]).not.toContain('exactly one short sentence');
+    expect(full.items[0]).toMatchObject({ status: 'ok', summary: 'A longer explanation.' });
+    // Each is read back from its own entry.
+    expect((await svc.run(makeReq({ brief: true, cacheOnly: true }), exec('unused'))).items[0]).toMatchObject({
+      status: 'cached',
+      summary: 'Checks the input before using it.',
+    });
+    expect((await svc.run(makeReq({ cacheOnly: true }), exec('unused'))).items[0]).toMatchObject({
+      status: 'cached',
+      summary: 'A longer explanation.',
+    });
+    expect(systems).toHaveLength(2);
   });
 
   test('coalesces concurrent identical hunks, unblocks aborted coalesced waiters, and never caches failures', async () => {

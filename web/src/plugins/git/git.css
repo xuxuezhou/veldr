@@ -794,3 +794,116 @@ button.git-ref-more:focus-visible {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+/* The review queue (ReviewPane.tsx): two sections of commits, each with
+   its hunks as rows that a sideways swipe slides. */
+.git-review {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg);
+  outline: none;
+}
+.git-review-keys {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--fs-sm);
+}
+.git-review-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+.git-review-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+}
+.git-review-head:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.git-review-commit-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 2px;
+  font-size: var(--fs-md);
+}
+.git-review-commit-head .ellipsis {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.git-review-commit-head code {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+.git-review-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 28px;
+  font-size: var(--fs-sm);
+}
+.git-review-row {
+  padding: 4px 10px 4px 28px;
+  border-left: 2px solid transparent;
+  cursor: default;
+  transition:
+    transform 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.git-review-row.sel {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.git-review-row.swiping {
+  transition: none;
+}
+.git-review-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.git-review-path {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.git-review-sentence {
+  min-height: 1.2em;
+  color: var(--fg-dim);
+  font-size: var(--fs-sm);
+}
+.git-review-diff {
+  margin: 4px 0 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.git-review-diff .add {
+  color: var(--ds-git-added);
+}
+.git-review-diff .del {
+  color: var(--ds-git-deleted);
+}
+.git-review-diff .ctx {
+  color: var(--fg-mute);
+}
+.git-review-more {
+  display: block;
+  margin: 8px auto;
+}

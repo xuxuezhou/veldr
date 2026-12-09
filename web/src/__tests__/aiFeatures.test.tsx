@@ -70,7 +70,7 @@ import { DictationHud } from '../plugins/ai/DictationHud';
 import { useDictation } from '../plugins/ai/dictation';
 import { DiffHunkOverlay, DiffToolbarReview } from '../plugins/ai/DiffReview';
 import { resetDiffReviews } from '../plugins/ai/diffReviews';
-import { extractReviewHunks } from '../plugins/ai/hunks';
+import { extractReviewHunks } from '../lib/hunks';
 import { AiHostBridge } from '../plugins/ai/HostBridge';
 import { pointAnchor, selectionMenuItems, type SelectionSurface } from '../selectionActions';
 import { COMPLETE_DEFAULTS, createInlineCompleteManager } from '../plugins/ai/inlineComplete';

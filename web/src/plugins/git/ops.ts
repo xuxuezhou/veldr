@@ -69,6 +69,12 @@ export function openGraph(m: string, repo: string, hash?: string) {
   return actions.openView(m, { plugin: 'git', kind: 'graph', repo }, { reuse: (v) => v.repo === repo, tab: true });
 }
 
+/** Opens a repository's review queue in a tab of its own (one pane per
+ * repository). */
+export function openReviewQueue(m: string, repo: string) {
+  return actions.openView(m, { plugin: 'git', kind: 'review', repo }, { reuse: (v) => v.repo === repo, tab: true });
+}
+
 /** Opens a file of the working tree in the file explorer's editor. */
 export function openFile(m: string, repo: string, path: string) {
   const full = join(repo, path);

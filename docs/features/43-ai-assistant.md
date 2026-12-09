@@ -31,10 +31,11 @@ The hub reaches remote machines over ssh, and its users work in the desktop app 
 
 ### Reviews and their cache
 
-- **The unit is the hunk, computed one way** for the open diff and for a batch (Myers matching ignoring leading and trailing white space, as Monaco's diff editor shows by default), so a batch's results land on the open diff's hunks; Monaco's own line changes are not used (`web/src/plugins/ai/hunks.ts`).
+- **The unit is the hunk, computed one way** for the open diff and for a batch (Myers matching ignoring leading and trailing white space, as Monaco's diff editor shows by default), so a batch's results land on the open diff's hunks; Monaco's own line changes are not used (`web/src/lib/hunks.ts`).
 - **A hunk's identity is its path and its normalized changed lines**, not line numbers: staging it or moving it keeps its cached explanation, and the same change in another file gets its own.
 - **Explanations are the only AI content kept**, never source code; the cache key holds the provider, model, language and prompt version, failures are never cached, and clearing fences off answers still in flight (`tasks/review.ts`, `store.ts`).
 - **Reviews run outside the pane**, keyed by the diff (`diffReviews.ts`): a pane's component unmounts whenever another tab shows, which would abort its review.
+- **A brief review is one sentence per hunk**, why the change was made and what it does, for the Git review queue's rows ([31](31-git.md#review-queue)). It is the same task, routes, bounds and cache with a prompt version of its own (`prompts.ts`), so a brief answer never shows where the diff expects the full explanation, nor the other way round. Rejected: cutting the full explanation to its first sentence, which explains what changed but rarely why.
 
 ### Agents run once
 

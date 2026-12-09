@@ -9,7 +9,7 @@
 // menu copies the hash or opens the graph pane there.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, GitBranch, GitCommitHorizontal, GitGraph, Tag as TagIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, GitBranch, GitCommitHorizontal, GitGraph, ListChecks, Tag as TagIcon } from 'lucide-react';
 import { RefBadge } from './RefBadge';
 import { openMenu, type MenuEntry } from '../../contextMenu';
 import { t } from '../../i18n';
@@ -23,7 +23,7 @@ import { GraphCell, laneColor } from './GraphCell';
 import { HISTORY_MAX_BADGES, badgeSummary, menuAnchorOf, refOverflowEntries, splitBadges, useGitLog } from './logModel';
 import { ago, folderOf, leafName, letterColor, type Badge } from './shared';
 import { FileIcon } from '../../fileIcons';
-import { checkoutRemote, copy, deleteTag, openDiff, openGraph, short } from './ops';
+import { checkoutRemote, copy, deleteTag, openDiff, openGraph, openReviewQueue, short } from './ops';
 import { remoteOf } from './pickers';
 import { changedFileEntries, commitEntries } from './commitMenu';
 import { panelMemory, useKept } from './memory';
@@ -350,6 +350,14 @@ export function History({ m, root, version, branch, head }: { m: string; root: s
         {open ? <ChevronDown /> : <ChevronRight />}
         <span className="ellipsis">{t('git.group.recent')}</span>
         <span className="section-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            className="icon sm"
+            title={t('git.review.open')}
+            aria-label={t('git.review.open')}
+            onClick={() => void openReviewQueue(m, root)}
+          >
+            <ListChecks />
+          </button>
           <button className="icon sm" title={t('git.openGraph')} aria-label={t('git.openGraph')} onClick={() => void openGraph(m, root)}>
             <GitGraph />
           </button>

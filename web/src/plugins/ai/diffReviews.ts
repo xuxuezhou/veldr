@@ -17,7 +17,8 @@
 import { create } from 'zustand';
 import type { GitDiffReviewContext } from '../platform';
 import { aiApi, aiErrorText, type ReviewItemResult } from './api';
-import { chunkReviewFiles, hunkKey, type ReviewHunk } from './hunks';
+import { hunkKey, type ReviewHunk } from '../../lib/hunks';
+import { chunkReviewFiles } from './hunks';
 
 export interface DiffReviewState {
   /** Explanations by hunkKey(hunkId, contentHash). */

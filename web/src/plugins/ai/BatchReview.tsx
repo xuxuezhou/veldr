@@ -1,7 +1,7 @@
 // Batch Git Review trigger for GitPanel change sections (Staged / Changes) and
 // GraphDetail commit/compare file lists: loads blobs via gitApi.blob with
 // bounded concurrency, extracts hunks with the same algorithm as the open
-// diff (hunks.ts, so a jump finds its hunk and both share cached
+// diff (lib/hunks.ts, so a jump finds its hunk and both share cached
 // explanations), checks cache first (cacheOnly: true), sends ONLY
 // cache-missed hunks in bounded chunks, and presents a portaled results
 // drawer jumping straight to each hunk in DiffPane. Its header shows the
@@ -30,7 +30,8 @@ import {
   type ReviewItemResult,
 } from './api';
 import { cachedBadge, ReviewSource } from './DiffReview';
-import { chunkReviewFiles, extractReviewHunks, hunkKey } from './hunks';
+import { extractReviewHunks, hunkKey } from '../../lib/hunks';
+import { chunkReviewFiles } from './hunks';
 import { useEscapeLayer } from './escape';
 import { useAi } from './state';
 import { StatusBadge } from '../../ui/Badge';

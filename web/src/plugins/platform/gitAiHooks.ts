@@ -40,6 +40,7 @@ export function registerGitAiHooks(next: Omit<GitAiHooksState, 'pendingJump'>): 
     if (cur.diffToolbarAction === next.diffToolbarAction) cleared.diffToolbarAction = undefined;
     if (cur.diffOverlay === next.diffOverlay) cleared.diffOverlay = undefined;
     if (cur.batchReviewAction === next.batchReviewAction) cleared.batchReviewAction = undefined;
+    if (cur.hunkSummary === next.hunkSummary) cleared.hunkSummary = undefined;
     useGitAiHooks.setState(cleared);
   };
 }

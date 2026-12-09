@@ -52,6 +52,7 @@ export {
   type GitAiHooksApi,
   type GitAiHooksState,
   type GitBatchReviewProps,
+  type GitHunkSummaryProps,
   type GitBlob,
   type GitBlobSource,
   type GitCommitActionProps,

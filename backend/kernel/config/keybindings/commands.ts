@@ -253,4 +253,6 @@ export const COMMANDS: readonly Command[] = [
   cmd('code.gitGraph', 'code'),
   // The Git plugin's graph pane.
   cmd('git.graph', 'code'),
+  // The Git plugin's review queue pane.
+  cmd('git.reviewQueue', 'code'),
 ];

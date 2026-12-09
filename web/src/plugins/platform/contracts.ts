@@ -4,6 +4,7 @@
 import type { ComponentType } from 'react';
 import type * as MonacoNs from 'monaco-editor';
 import type { MenuEntry } from '../../contextMenu';
+import type { ReviewHunk } from '../../lib/hunks';
 import type { LineChange } from '../../lib/lineDiff';
 import { createServiceToken } from './services';
 
@@ -255,6 +256,16 @@ export interface GitBatchReviewProps {
   files: ReadonlyArray<{ path: string; orig?: string; binary?: boolean; untracked?: boolean; submodule?: boolean }>;
 }
 
+/** A hunk of Git's review queue whose one-sentence summary the AI plugin
+ * writes (hunkSummary): the commit it was found in and its file's path. */
+export interface GitHunkSummaryProps {
+  machine: string;
+  repo: string;
+  rev: string;
+  path: string;
+  hunk: ReviewHunk;
+}
+
 export interface DiffJumpTarget {
   machine: string;
   repo: string;
@@ -273,6 +284,8 @@ export interface GitAiHooksState {
   diffToolbarAction?: ComponentType<{ ctx: GitDiffReviewContext }>;
   diffOverlay?: ComponentType<{ ctx: GitDiffReviewContext }>;
   batchReviewAction?: ComponentType<GitBatchReviewProps>;
+  /** The review queue's sentence of a hunk: why it was made, what it does. */
+  hunkSummary?: ComponentType<GitHunkSummaryProps>;
   pendingJump?: DiffJumpTarget;
 }
 
