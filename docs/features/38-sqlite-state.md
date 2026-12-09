@@ -28,5 +28,5 @@ A database a process of a machine owns is named for its host with `hostFile`, wh
 
 - Directory 0700, files 0600, the user's and not links, SQLite's `-wal`, `-shm` and `-journal` included (`UnsafeError`); on Windows the profile's ACL.
 - `PRAGMA user_version` counts migrations; a released migration never changes, and a schema change is a new one at the end.
-- A database of a newer version opens read-only (`NewerError`): each owner reads it and writes nothing (history's writes answer `io`, the vault refuses releases, usage keeps its cache in memory, whiteboards open read-only, a chat host does not serve).
+- A database of a newer version opens read-only (`NewerError`): each owner reads it and writes nothing (history's writes answer `io`, the vault refuses releases, usage keeps its cache in memory, whiteboards open read-only, Git's review marks are read and not kept, a chat host does not serve).
 - A hub without a settings file keeps its state in memory.

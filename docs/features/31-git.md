@@ -42,6 +42,17 @@ Stage and Unstage of a change sit in Monaco's own diff gutter beside its Revert,
 
 Filters and pages change there, so lanes are a pure function of the page's commits (`graph.ts`).
 
+### Review queue
+
+A personal checklist of what landed on the current branch, hunk by hunk: each hunk of its history from HEAD back is Unreviewed or Reviewed, moved with a key or a sideways swipe, with Undo.
+
+- **A mark names the hunk, not its commit**: machine, repository, path and the hunk's content hash, the identity the AI Assistant's reviews use (`web/src/lib/hunks.ts`). A change checked before a rebase, an amend or a cherry-pick stays checked in its new commit, and the same change in two commits is checked once. Rejected: commit and hunk as the key, which every rebase of a working branch would throw away. The commit and the time are kept only to show.
+- **Marks are the hub's, per user**, in its shared database, so every device of that hub sees the same checklist and each person has their own. Rejected: the browser's storage, which one device keeps; and the repository (a file, git notes), which would show in the user's tree and history and reach others on push. Another device sees new marks when it opens or refreshes the queue; marks are not pushed live, since one person works through the list on one screen at a time.
+- **Merge commits are left out**: what a merge brings is its parents' commits, already in the list; its own diff against the first parent would list those changes twice.
+- **One sentence per hunk is the AI Assistant's**, a brief variant of its review ([43](43-ai-assistant.md#reviews-and-their-cache)), asked only for rows that come into view and from the cache first, since a branch's history has thousands of hunks. Without the assistant the queue works and each row says how to turn it on. The Git plugin reaches the sentence through a hook the AI plugin registers, never by importing it ([27](27-plugins.md)).
+- **A swipe is a sideways wheel stroke without a modifier** over a row; with Cmd or Alt held it is the app's tab and sidebar swipe (`web/src/swipe.ts`). A stroke keeps the axis it started on, so scrolling down the list never moves a row, and the trackpad's momentum after a move moves nothing more.
+- **Reads per commit are bounded** in files, hunks and bytes; binary and oversized files and the files past the bounds stay in the list as notes, so a commit shown as reviewed never hides what nobody read.
+
 ### Non-goals
 
 Interactive rebase, three-way conflict resolution, submodule management, blame.
@@ -52,3 +63,5 @@ Interactive rebase, three-way conflict resolution, submodule management, blame.
 - `blob` and `raw` refuse the hub's own state files on its host, as the file routes do (`features/files/guard.ts`), and `raw` is served with `nosniff` and a sandboxing CSP.
 - A failed read (machine offline, busy, timeout) is never remembered as "no repository" (`web/src/plugins/git/state.ts`).
 - Nodes of earlier releases answer `watchStream`, `repos` and `summaries` with `bad_params` "unknown action"; the UI then polls, and watches collapsed nested repositories instead of counting them.
+- A review mark is read, written and removed only for the user who calls (`hub.ts`), and a viewer below `operate` cannot change marks.
+- A change to the hunk identity rule of `web/src/lib/hunks.ts` orphans every review mark as well as the AI Assistant's cache.

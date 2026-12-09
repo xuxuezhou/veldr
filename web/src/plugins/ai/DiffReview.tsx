@@ -8,7 +8,7 @@
 //   updated in place as reviews run. (The diff editor's modified side has no
 //   glyph margin: the rows are the hunks' only controls.)
 // - Hunks come from the editor's two models through the same algorithm as
-//   batch review (hunks.ts) and are matched strictly by (hunkId, contentHash)
+//   batch review (lib/hunks.ts) and are matched strictly by (hunkId, contentHash)
 //   against the active snapshot, dropping stale annotations on diff update/edit.
 // - Shows the file's cached explanations: the toolbar's "Cached n" (the hub's
 //   entries for the file, which it clears) and each card's "Cached · age"

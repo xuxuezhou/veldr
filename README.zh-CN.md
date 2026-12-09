@@ -31,6 +31,7 @@
 - **公式**：鼠标停在智能体输出的 LaTeX 公式上，即可看到排版后的公式并复制源码（[19](docs/features/19-formulas-in-panes.md)）。
 - **文件资源管理器**：跟随当前终端的机器文件树，以及保存时绝不覆盖机器上修改的编辑器（[28](docs/features/28-file-explorer.md)）。
 - **Git**：不用 VS Code 也有 VS Code 的源代码管理和 Git Graph，作用于任意机器上当前窗格所在的仓库（[31](docs/features/31-git.md)）。
+  审查队列逐个 hunk 过一遍当前分支的历史，每个 hunk 附一句 AI 摘要，标记为已审查的内容保存在 Hub 上，你的所有设备都能看到（[31](docs/features/31-git.md#review-queue)）。
 - **项目搜索**：像 VS Code 的搜索视图一样，在任意机器上的文件夹中查找文本（[41](docs/features/41-project-search.md)）。
 - **浏览器与端口转发**：浏览器标签页通过打开时才建立的端口转发显示机器 `localhost` 上的服务，还有固定在侧栏的 Web Apps 和相互隔离的身份（[32](docs/features/32-browser-and-ports.md)、[45](docs/features/45-web-apps.md)）。
 - **系统监控与任务管理器**：每台机器的 CPU、内存、GPU、网络、磁盘和进程树（[34](docs/features/34-system-monitor.md)）。

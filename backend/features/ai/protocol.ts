@@ -24,7 +24,7 @@ export const MAX_RUN_BODY_BYTES = 512 << 10;
 
 const LANG_RE = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/;
 const HEX64_RE = /^[a-f0-9]{64}$/;
-// Review hunk ids are `h-<16 hex>` with `~2`, `~3`… for identical hunks of one file (web/src/plugins/ai/hunks.ts).
+// Review hunk ids are `h-<16 hex>` with `~2`, `~3`… for identical hunks of one file (web/src/lib/hunks.ts).
 const SAFE_ID_RE = /^[A-Za-z0-9._:~-]{1,128}$/;
 
 const optionalLang = z.string().regex(LANG_RE, 'invalid BCP-47 language tag').optional();

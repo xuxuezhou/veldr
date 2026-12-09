@@ -3,7 +3,7 @@
 // binary/oversized hunk rejection, and structured hunkId output mapping.
 //
 // A hunk's cache identity is its file's path and its normalized changed
-// lines (contentHash, web/src/plugins/ai/hunks.ts): the same change keeps
+// lines (contentHash, web/src/lib/hunks.ts): the same change keeps
 // its explanation when it is staged or its lines move, and gets a new one
 // in another file. Its surroundings (contextBefore/After) go into the
 // prompt only; neither they nor the diff's mode are part of the key.
