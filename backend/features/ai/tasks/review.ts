@@ -288,7 +288,9 @@ export class ReviewService {
   async run(req: ReviewRunRequest, exec: ReviewExecContext): Promise<ReviewRunResponse> {
     const started = this.now();
     const language = req.language ?? 'en';
-    const promptVersion = PROMPT_VERSION.review;
+    // A brief sentence is cached under its own prompt version, so a hunk's
+    // sentence and its full explanation never stand in for each other.
+    const promptVersion = req.brief ? PROMPT_VERSION.reviewBrief : PROMPT_VERSION.review;
 
     interface PlannedHunk {
       index: number;
@@ -515,6 +517,7 @@ export class ReviewService {
         const prompt = buildReviewPrompt({
           scope: req.scope,
           language,
+          brief: req.brief,
           fileManifest,
           items: promptItems,
         });

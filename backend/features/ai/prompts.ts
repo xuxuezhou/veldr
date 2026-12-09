@@ -10,6 +10,9 @@ import type { DictationHabit } from './store.ts';
 export const PROMPT_VERSION = {
   commit: 'v2',
   review: 'v1',
+  /** The review's one-sentence variant (brief). The cache key holds only
+   * this string, so it never equals review's: the two are cached apart. */
+  reviewBrief: 'brief-v1',
   explain: 'v1',
   translate: 'v3',
   polish: 'v2',
@@ -285,6 +288,8 @@ export function buildReviewPrompt(
   req: {
     scope: ReviewRunRequest['scope'];
     language?: string;
+    /** One sentence per hunk instead of an explanation. */
+    brief?: boolean;
     fileManifest?: string;
     items: Array<{
       hunkId: string;
@@ -303,7 +308,9 @@ export function buildReviewPrompt(
   const system = [
     'You review Git diff hunks and write a concise, accurate explanation for each requested hunk ID.',
     dataRule(nonce),
-    'Explain what changed, why it matters, and call out any concrete bugs, edge cases, or behavioral risks in 1–4 short sentences per hunk.',
+    req.brief
+      ? 'For each hunk write exactly one short sentence that says why the change was made and what it does; no lists, no code.'
+      : 'Explain what changed, why it matters, and call out any concrete bugs, edge cases, or behavioral risks in 1–4 short sentences per hunk.',
     'Return valid JSON matching the exact schema {"items":[{"hunkId":"...","summary":"..."}]} containing one entry for every requested hunkId and no extra prose.',
     langNote(req.language),
   ].join('\n');

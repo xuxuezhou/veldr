@@ -123,6 +123,9 @@ export const reviewRunSchema = z
     language: optionalLang,
     scope: z.enum(['hunk', 'file', 'batch']).default('hunk'),
     cacheOnly: z.boolean().optional(),
+    /** One sentence per hunk (the review queue's rows): why the change was
+     * made and what it does, cached apart from the full explanations. */
+    brief: z.boolean().optional(),
     files: z.array(reviewFileSchema).min(1).max(MAX_REVIEW_FILES),
   })
   .refine((r) => r.files.reduce((n, f) => n + f.hunks.length, 0) <= MAX_REVIEW_TOTAL_HUNKS, {
