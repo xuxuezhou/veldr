@@ -31,7 +31,7 @@
    stays visible and nothing scrolls. One row is as tall as an icon button;
    the toggle stays on the first row. */
 .tabbar {
-  --tab-row: var(--ctl);
+  --tab-row: calc(var(--ctl) + 6px);
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -42,6 +42,10 @@
   flex: none;
   -webkit-user-select: none;
   user-select: none;
+}
+/* The sidebar toggle stays centered on the first row of the taller tabs. */
+.tabbar > .icon {
+  margin-top: calc((var(--tab-row) - var(--ctl)) / 2);
 }
 .tabs {
   display: flex;
