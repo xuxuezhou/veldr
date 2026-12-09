@@ -245,6 +245,9 @@ export const ROUTE_OWNERSHIP: readonly RouteOwnership[] = [
   r('POST', '/api/m/:id/p/git/fetch', 'backend'),
   r('POST', '/api/m/:id/p/git/pull', 'backend'),
   r('POST', '/api/m/:id/p/git/push', 'backend'),
+  r('GET', '/api/m/:id/p/git/reviewed', 'backend'),
+  r('POST', '/api/m/:id/p/git/reviewed', 'backend'),
+  r('DELETE', '/api/m/:id/p/git/reviewed', 'backend'),
 
   // System monitor.
   r('GET', '/api/m/:id/p/monitor/metrics', 'backend'),

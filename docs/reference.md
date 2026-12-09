@@ -454,6 +454,9 @@ A plugin's routes are below `/api/p/<plugin>/` and `/api/m/{id}/p/<plugin>/` ([2
 | `GET /api/m/{id}/p/git/{read}` | Git reads ([31](features/31-git.md)): `repo`, `status`, `log`, `show`, `blob`, `branches`, `tags`, `stashes`, `diffStat`, `watch`, `repos`. |
 | `GET /api/m/{id}/p/git/raw` | A file's bytes in the index, HEAD or a revision. |
 | `POST /api/m/{id}/p/git/summaries` | The status of several repositories. |
+| `GET /api/m/{id}/p/git/reviewed` | The calling user's hunks marked reviewed in a repository's review queue ([31](features/31-git.md#review-queue)). |
+| `POST /api/m/{id}/p/git/reviewed` | Marks hunks reviewed (`{repo, marks: [{path, contentHash, commit}]}`). |
+| `DELETE /api/m/{id}/p/git/reviewed` | Takes the marks off hunks (`{repo, marks: [{path, contentHash}]}`). |
 | `POST /api/m/{id}/p/git/{change}` | Git changes: `stage`, `unstage`, `applyPatch`, `discard`, `commit`, `checkout`, `branchCreate`, `branchDelete`, `branchRename`, `merge`, `rebase`, `abort`, `continue`, `cherryPick`, `revert`, `reset`, `tagCreate`, `tagDelete`, `stashPush`, `stashApply`, `stashPop`, `stashDrop`, `fetch`, `pull`, `push`. |
 | `GET /api/p/browser/forwards` | Port forwards to the hub host ([32](features/32-browser-and-ports.md)). |
 | `POST /api/m/{id}/p/browser/forwards`, `PUT /api/m/{id}/p/browser/forwards/{port}`, `DELETE /api/m/{id}/p/browser/forwards/{port}` | Makes, changes or stops the forward of a machine's port. |

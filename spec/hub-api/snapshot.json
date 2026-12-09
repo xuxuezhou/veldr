@@ -656,6 +656,21 @@
       "kind": "http"
     },
     {
+      "method": "DELETE",
+      "path": "/api/m/:id/p/git/reviewed",
+      "kind": "http"
+    },
+    {
+      "method": "GET",
+      "path": "/api/m/:id/p/git/reviewed",
+      "kind": "http"
+    },
+    {
+      "method": "POST",
+      "path": "/api/m/:id/p/git/reviewed",
+      "kind": "http"
+    },
+    {
       "method": "GET",
       "path": "/api/m/:id/p/git/show",
       "kind": "http"

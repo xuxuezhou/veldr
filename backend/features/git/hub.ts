@@ -12,21 +12,26 @@
 // route answers with the working tree's: typed by its name, never sniffed,
 // its ETag its object id. A file of the hub's own state on its host is
 // refused to blob and raw as the file routes refuse it (files/guard.ts).
+// reviewed keeps the calling user's marks of the review queue on the hub
+// (reviewed.ts): they never reach the machine.
 import { posix } from 'node:path';
+import { z } from 'zod';
 import { atLeast } from '#kernel/access/index.ts';
 import { open } from '#kernel/agent.ts';
 import { defineFeature } from '#kernel/feature.ts';
 import { Fail, forbidden } from '#kernel/fail.ts';
-import { readBody } from '#kernel/http/app.ts';
+import { jsonBody, readBody } from '#kernel/http/app.ts';
 import { breakableResponse } from '#kernel/http/breakable.ts';
 import type { Ctx } from '#kernel/http/env.ts';
 import { closeStream } from '#kernel/machines/transport/session.ts';
 import type { Page } from '#kernel/pages.ts';
 import { CoalesceCache } from '#shared/lib/cache.ts';
+import { hubDBBeside } from '#shared/store/index.ts';
 import { agentBody } from '#features/files/body.ts';
 import { HubFileAction, isLocalHubPathDenied } from '#features/files/guard.ts';
 import { FILE_CSP, contentType } from '#features/files/serve.ts';
 import { BODY_READS, gitProtocol, params, rawFollows, READS, WRITES, type BodyRead, type Params, type Read } from './protocol.ts';
+import { ReviewMarks, type MarkScope } from './reviewed.ts';
 import { settings } from './settings.ts';
 import { GitWatches, GitWatchUnsupported, type GitWatcher, type GitWatchMessage } from './watch.ts';
 
@@ -90,7 +95,28 @@ export interface GitOptions {
   now?: () => number;
   /** Byte budget for the hub-side read cache (defaults to GIT_CACHE_MAX_BYTES; tests). */
   cacheMaxBytes?: number;
+  /** Where the review queue's marks are kept (the hub's database beside
+   * its settings file; tests). */
+  reviewed?: ReviewMarks;
 }
+
+/** The most hunks one request marks or unmarks. */
+export const MAX_MARKS_PER_REQUEST = 1000;
+
+const HEX64 = /^[0-9a-f]{64}$/;
+const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const repoParam = z.string().min(1).max(4096);
+const hunkRef = z.object({ path: z.string().min(1).max(1024), contentHash: z.string().regex(HEX64, 'not a content hash') });
+export const markSchema = z.object({
+  repo: repoParam,
+  marks: z
+    .array(hunkRef.extend({ commit: z.string().regex(COMMIT, 'not a commit hash') }))
+    .min(1)
+    .max(MAX_MARKS_PER_REQUEST),
+});
+export const unmarkSchema = z.object({ repo: repoParam, marks: z.array(hunkRef).min(1).max(MAX_MARKS_PER_REQUEST) });
+/** Bounds a mark request's JSON (its paths at most 1 KiB each). */
+const MARK_BODY = MAX_MARKS_PER_REQUEST * 1300;
 
 const canonicalParams = (p: Params): string => {
   const keys = Object.keys(p).sort();
@@ -265,9 +291,11 @@ export const gitFeature = (o: GitOptions = {}): GitFeature => {
         if (w) watches.drop(w);
       });
       ctx.machines.subscribe({ state: (st) => watches.machineChanged(st.id) });
+      const marks = o.reviewed ?? new ReviewMarks(hubDBBeside(ctx.settings.path ?? '', 'settings'), ctx.logger);
       ctx.onForget((m) => {
         cache.invalidatePrefix(`${m}\0`, { abort: true });
         watches.forget(m);
+        marks.forgetMachine(m);
       });
       ctx.service('watches', async (signal) => {
         await new Promise((r) => signal.addEventListener('abort', r, { once: true }));
@@ -354,6 +382,24 @@ export const gitFeature = (o: GitOptions = {}): GitFeature => {
         headers.set('Content-Length', String(result.size));
         return breakableResponse(agentBody(conn, { length: result.size }, { request: signal }), { status: 200, headers });
       });
+      // The review queue's marks: the caller's own (a paired device's user,
+      // "" for the desktop app's windows), of one repository of the machine.
+      const scope = (c: Ctx, repo: string): MarkScope => ({ user: c.var.who?.user ?? '', machine: c.var.machine.id, repo });
+      ctx.machineApi.get('/reviewed', (c) => {
+        const repo = repoParam.safeParse(new URL(c.req.url).searchParams.get('repo') ?? '');
+        if (!repo.success) throw new Fail('bad_params', 400, 'repo: a repository');
+        return answer(c, { marks: marks.list(scope(c, repo.data)) });
+      });
+      ctx.machineApi.post('/reviewed', ctx.writable, jsonBody(markSchema, { limit: MARK_BODY, code: 'bad_params' }), (c) => {
+        const body = c.req.valid('json');
+        marks.mark(scope(c, body.repo), body.marks);
+        return answer(c, { ok: true });
+      });
+      ctx.machineApi.delete('/reviewed', ctx.writable, jsonBody(unmarkSchema, { limit: MARK_BODY, code: 'bad_params' }), (c) => {
+        const body = c.req.valid('json');
+        return answer(c, { removed: marks.unmark(scope(c, body.repo), body.marks) });
+      });
+
       for (const action of BODY_READS) ctx.machineApi.post(`/${action}`, async (c) => cached(c, action, changeParams(await changeBody(c))));
 
       for (const action of WRITES)

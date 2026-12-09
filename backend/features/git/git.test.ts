@@ -77,18 +77,19 @@ async function withMachine(
 }
 
 // Reads are GETs, not guarded; a read with a body (summaries) is a POST
-// refused to other sites; every change is a POST, refused to other sites.
-// A viewer is refused all of them, reads too: git is no operation of a
-// viewer.
+// refused to other sites; every change is a POST, refused to other sites,
+// and so are the review queue's marks (POST and DELETE reviewed). A viewer
+// is refused all of them, reads too: git is no operation of a viewer.
 test('routes', async () => {
   const bodyReads = BODY_READS.map((r) => `POST /api/m/:id/p/git/${r}`);
+  const marks = ['POST /api/m/:id/p/git/reviewed', 'DELETE /api/m/:id/p/git/reviewed'];
   const { problems, checked } = await checkGuarded(offlineHub(), offlineHub('view'), { machine: 'x' });
   expect(problems).toEqual([]);
-  expect(checked.sort()).toEqual([...WRITES.map((w) => `POST /api/m/:id/p/git/${w}`), ...bodyReads].sort());
+  expect(checked.sort()).toEqual([...WRITES.map((w) => `POST /api/m/:id/p/git/${w}`), ...bodyReads, ...marks].sort());
   const reads = offlineHub('view')
     .hub.http.app.routes.filter((r) => r.method === 'GET' && r.path.startsWith('/api/m/:id/p/git/'))
     .map((r) => r.path.slice('/api/m/:id/p/git/'.length));
-  expect([...new Set(reads)].sort()).toEqual([...READS, ...STREAM_READS].sort());
+  expect([...new Set(reads)].sort()).toEqual([...READS, ...STREAM_READS, 'reviewed'].sort());
   expect(new Set([...READS, ...STREAM_READS, ...BODY_READS, ...WRITES]).size).toBe(
     READS.length + STREAM_READS.length + BODY_READS.length + WRITES.length,
   );
