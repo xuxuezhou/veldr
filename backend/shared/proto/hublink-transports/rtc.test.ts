@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -564,10 +564,21 @@ describe('RtcHelperManager & RtcTransport', () => {
     'end-to-end loopback with real compiled Go/Pion rtc-transport helper (4 lanes + ICE restart)',
     async () => {
       const tmp = mkdtempSync(join(tmpdir(), 'rtc-helper-it-'));
-      const binPath = join(tmp, process.platform === 'win32' ? 'rtc-transport.exe' : 'rtc-transport');
+      const os = process.platform === 'win32' ? 'windows' : process.platform;
+      const arch = process.arch === 'x64' ? 'amd64' : process.arch;
+      const ext = process.platform === 'win32' ? '.exe' : '';
+      const prebuilt = resolve(import.meta.dir, `../../../../dist/native/rtc-${os}-${arch}${ext}`);
+      const binPath = existsSync(prebuilt) ? prebuilt : join(tmp, `rtc-transport${ext}`);
 
       try {
-        execFileSync(resolve(import.meta.dir, '../../../../native/build.sh'), ['host', 'rtc', binPath], { stdio: 'pipe' });
+        if (!existsSync(prebuilt)) {
+          const buildSh = resolve(import.meta.dir, '../../../../native/build.sh');
+          if (process.platform === 'win32') {
+            execFileSync('bash', [buildSh, 'host', 'rtc', binPath], { stdio: 'pipe' });
+          } else {
+            execFileSync(buildSh, ['host', 'rtc', binPath], { stdio: 'pipe' });
+          }
+        }
 
         const offerMgr = new RtcHelperManager({
           enabled: true,

@@ -11,7 +11,6 @@ import { dirsOf, makeDirs } from '#shared/host/hostdirs.ts';
 import { DATA_DIR_NAME, env as brandEnv, SLUG } from '#shared/lib/brand.ts';
 import { discard } from '#shared/lib/log.ts';
 import { REPO_ROOT } from '#shared/lib/repo.ts';
-import { extendedDescribe } from '#shared/testdata/extended.ts';
 import { Op, type Header, type Reply } from '#shared/proto/agentproto/index.ts';
 import { pairDuplex } from '#shared/proto/yamux.ts';
 import { Agent } from '#machine/agent.ts';
@@ -100,7 +99,10 @@ describe('resolveQuicHost & formatHostPort', () => {
   });
 
   test('binary resolvers follow documented priority without hardcoded product names', () => {
-    const existing = new Set(['/opt/explicit/quic', '/opt/env/quic', `/opt/hub/${SLUG}-quic`, '/host/dir/quic']);
+    const hubSibling = join('/opt/hub', `${SLUG}-quic`);
+    const devPath = join('/repo/dist/native', 'quic-linux-amd64');
+    const usrSibling = join('/usr/bin', `${SLUG}-quic`);
+    const existing = new Set(['/opt/explicit/quic', '/opt/env/quic', hubSibling, '/host/dir/quic']);
     const exists = (p: string) => existing.has(p);
 
     expect(
@@ -120,16 +122,16 @@ describe('resolveQuicHost & formatHostPort', () => {
         exists,
       }),
     ).toBe('/opt/env/quic');
-    expect(resolveHubQuicBinary({ env: {}, execPath: '/opt/hub/bin', platform: 'linux', exists })).toBe(`/opt/hub/${SLUG}-quic`);
+    expect(resolveHubQuicBinary({ env: {}, execPath: '/opt/hub/bin', platform: 'linux', exists })).toBe(hubSibling);
     // dist/native only from the sources: a compiled hub (devDir null) runs
     // nothing it finds there, nor under its working directory.
-    const dev = (p: string) => p === '/repo/dist/native/quic-linux-amd64';
+    const dev = (p: string) => p === devPath;
     expect(
       resolveHubQuicBinary({ env: {}, execPath: '/usr/bin/bun', platform: 'linux', arch: 'x64', devDir: '/repo/dist/native', exists: dev }),
-    ).toBe('/repo/dist/native/quic-linux-amd64');
+    ).toBe(devPath);
     expect(
       resolveHubQuicBinary({ env: {}, execPath: '/usr/bin/veldr', platform: 'linux', arch: 'x64', devDir: null, exists: () => true }),
-    ).toBe(`/usr/bin/${SLUG}-quic`);
+    ).toBe(usrSibling);
     expect(
       resolveHubQuicBinary({ env: {}, execPath: '/usr/bin/veldr', platform: 'linux', arch: 'x64', devDir: null, exists: dev }),
     ).toBeUndefined();
@@ -157,7 +159,7 @@ describe('resolveQuicHost & formatHostPort', () => {
   });
 });
 
-describe('Agent Op.TransportUpgrade validation without helper', () => {
+describe.skipIf(process.platform === 'win32')('Agent Op.TransportUpgrade validation without helper', () => {
   test('returns bad_params or unsupported cleanly when helper is absent or params are invalid', async () => {
     const h = tempHome();
     const dirs = dirsOf(`${h.home}/${DATA_DIR_NAME}`);
@@ -213,8 +215,8 @@ describe('Agent Op.TransportUpgrade validation without helper', () => {
 });
 
 // Builds the helper with native/build.sh (fetching the pinned Go when
-// missing): extended.
-extendedDescribe('end-to-end Hub <-> Node SSH+QUIC UDP loopback', () => {
+// missing): extended, POSIX-only (machine Agent does not run on Windows).
+describe.skipIf(!process.env.EXTENDED_TESTS || process.platform === 'win32')('end-to-end Hub <-> Node SSH+QUIC UDP loopback', () => {
   let tmpBinDir = '';
   let quicBin = '';
 

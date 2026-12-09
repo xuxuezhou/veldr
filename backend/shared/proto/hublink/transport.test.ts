@@ -151,7 +151,7 @@ describe('L0 ssh transport', () => {
     const args = sshDialArgs({ target: 'dev@box.example', instance: 'lab-1', controlDir: '/tmp/ctl' });
     expect(args[0]).toBe('-T');
     expect(args).toContain('ControlMaster=auto');
-    expect(args).toContain('ControlPath=/tmp/ctl/%C');
+    expect(args).toContain(`ControlPath=${join('/tmp/ctl', '%C')}`);
     expect(args).toContain('ControlPersist=600');
     expect(args).toContain('BatchMode=yes');
     expect(args).toContain('NumberOfPasswordPrompts=0');

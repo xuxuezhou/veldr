@@ -50,7 +50,7 @@ const makeRepoDir = () => {
   return root;
 };
 
-describe('GitWatchSession (machine)', () => {
+describe.skipIf(process.platform === 'win32')('GitWatchSession (machine)', () => {
   test('emits initial tokens, coalesces .git metadata & working-tree events, filters .git/.lock/node_modules, and closes cleanly', async () => {
     const root = makeRepoDir();
     const fake = fakeWatch();

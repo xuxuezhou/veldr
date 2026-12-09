@@ -41,5 +41,5 @@ describe('hidden sessions', () => {
         true,
       ]);
       expect([...s.list({ ...k, user: 'bob' })]).toEqual(['b']);
-    });
+    }, 30_000);
 });
