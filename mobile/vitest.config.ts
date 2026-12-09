@@ -10,7 +10,20 @@ import react from '@vitejs/plugin-react';
 const backendZod = resolve(import.meta.dirname, '../backend/node_modules/zod');
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Node 22 has `node:sqlite` (`isBuiltin('node:sqlite') === true`) but omits
+    // it from `module.builtinModules`, which Vitest uses to build
+    // `resolve.external`. Externalize it explicitly so Vite 8 does not reject
+    // backend store imports in the in-process Hub test rig on Node 22.
+    {
+      name: 'externalize-node-sqlite',
+      enforce: 'pre',
+      resolveId(id) {
+        if (id === 'node:sqlite') return { id, external: true };
+      },
+    },
+  ],
   // One React and one copy of each store for the app and the web UI's modules it draws with.
   resolve: {
     dedupe: ['react', 'react-dom', 'zustand', 'lucide-react'],
