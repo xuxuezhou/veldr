@@ -71,6 +71,7 @@
 /* A long label is cut so that one tab cannot take a whole row; the tooltip
    has it in full. */
 .tab-label {
+  flex: 1 1 auto;
   max-width: 26em;
 }
 .tab:hover {

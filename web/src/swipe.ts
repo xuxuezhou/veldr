@@ -289,7 +289,9 @@ function begin(target: SwipeTarget): boolean {
   upSince = false;
   steps.reset();
   const p = getPrefs();
-  sign = swipeSign(target === 'tab' ? p.swipeTabs : p.swipeTools);
+  const direction = target === 'tab' ? p.swipeTabs : p.swipeTools;
+  // Tabs follow the fingers by default: moved right, the tab on the right.
+  sign = swipeSign(target === 'tab' && direction === 'auto' ? 'reversed' : direction);
   const index = list.shown >= 0 ? list.shown : Math.max(0, list.opens);
   useSwipe.setState({ target, ids: list.ids, index, open: list.shown >= 0 });
   followFrames();
