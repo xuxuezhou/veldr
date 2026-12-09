@@ -4,7 +4,7 @@
 // Monaco, and the file explorer's colors for changed files. The hub's
 // side is backend/features/git, the machine's
 // backend/features/git/machine.ts.
-import { FileDiff, GitBranch, GitGraph } from 'lucide-react';
+import { FileDiff, GitBranch, GitGraph, ListChecks } from 'lucide-react';
 import type { PluginDef } from '../api';
 import { FileDecorationsService, GitRepoService, serviceRegistry, type FileDecorationsApi } from '../platform';
 import { useStore } from '../../state/store';
@@ -16,8 +16,9 @@ import { DiffPane, diffOf, diffTitle } from './DiffPane';
 import { diffMenu } from './diffMenu';
 import { GitPanel, gitFollowedDir, gitRecentDir } from './GitPanel';
 import { GraphPane } from './GraphPane';
-import { baseName, join, openGraph } from './ops';
+import { baseName, join, openGraph, openReviewQueue } from './ops';
 import { GitPrompt } from './prompt';
+import { ReviewPane } from './ReviewPane';
 import { gitWatchMessage } from './state';
 
 let offDecorationsBinding: (() => void) | undefined;
@@ -44,8 +45,9 @@ function bindGitDecorations(): () => void {
 
 bindGitDecorations();
 
-/** Opens the graph of the focused pane's repository. */
-async function graphOfFocused() {
+/** Opens a view of the focused pane's repository (its graph, its review
+ * queue). */
+async function ofFocused(open: (m: string, repo: string) => unknown) {
   const s = useStore.getState();
   const m = s.machineId;
   if (!m) return;
@@ -53,7 +55,7 @@ async function graphOfFocused() {
   if (!dir) return;
   try {
     const info = await gitApi.repo(m, dir);
-    await openGraph(m, info.root);
+    await open(m, info.root);
   } catch (e) {
     s.toast(errorText(e), undefined, undefined, 'error');
   }
@@ -83,6 +85,12 @@ export const gitPlugin: PluginDef = {
       directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
       component: GraphPane,
     },
+    review: {
+      icon: ListChecks,
+      title: (_m, v) => t('git.review.title', { repo: baseName(String(v.repo ?? '')) }),
+      directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
+      component: ReviewPane,
+    },
     diff: {
       icon: FileDiff,
       title: (_m, v) => diffTitle(diffOf(v)),
@@ -100,7 +108,8 @@ export const gitPlugin: PluginDef = {
     },
   },
   commands: {
-    'git.graph': { run: () => void graphOfFocused() },
+    'git.graph': { run: () => void ofFocused(openGraph) },
+    'git.reviewQueue': { run: () => void ofFocused(openReviewQueue) },
   },
   overlays: [{ id: 'git.prompt', component: GitPrompt }],
 };

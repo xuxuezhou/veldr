@@ -13,4 +13,5 @@ export {
   type GitBatchReviewProps,
   type GitCommitActionProps,
   type GitDiffReviewContext,
+  type GitHunkSummaryProps,
 } from '../platform';

@@ -662,6 +662,11 @@
       "id": "git.graph",
       "section": "code",
       "when": "terminal"
+    },
+    {
+      "id": "git.reviewQueue",
+      "section": "code",
+      "when": "terminal"
     }
   ],
   "i18n": [
@@ -686,6 +691,7 @@
     "command.find.open",
     "command.find.previous",
     "command.git.graph",
+    "command.git.reviewQueue",
     "command.pane.actions",
     "command.pane.back",
     "command.pane.close",

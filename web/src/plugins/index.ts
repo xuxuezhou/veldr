@@ -18,6 +18,7 @@ import {
   Handshake,
   History,
   KeyRound,
+  ListChecks,
   MessagesSquare,
   Network,
   PenTool,
@@ -199,6 +200,11 @@ const gitPlugin = lazyPlugin(
         title: (_m, v) => t('git.graph.title', { repo: baseName(String(v.repo ?? '')) }),
         directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
       },
+      review: {
+        icon: ListChecks,
+        title: (_m, v) => t('git.review.title', { repo: baseName(String(v.repo ?? '')) }),
+        directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
+      },
       diff: {
         icon: FileDiff,
         title: (_m, v) => gitDiffTitle(v),
@@ -208,7 +214,7 @@ const gitPlugin = lazyPlugin(
           typeof v.repo === 'string' && v.repo && typeof v.path === 'string' && v.path ? parentOf(joinPosix(v.repo, v.path)) : undefined,
       },
     },
-    commands: { 'git.graph': {} },
+    commands: { 'git.graph': {}, 'git.reviewQueue': {} },
   },
   () => import('./git').then((m) => m.gitPlugin),
 );

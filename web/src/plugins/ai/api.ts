@@ -347,6 +347,8 @@ export const aiApi = {
       language?: string;
       scope: 'hunk' | 'file' | 'batch';
       cacheOnly?: boolean;
+      /** One sentence per hunk (Git's review queue), cached apart. */
+      brief?: boolean;
       files: ReviewFileInput[];
     },
     signal?: AbortSignal,

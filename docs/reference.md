@@ -356,6 +356,7 @@ Keys are changed in **Settings → Keyboard Shortcuts** or in `keybindings.json`
 | `code.diff` | `terminal` | – | – | – |
 | `code.gitGraph` | `terminal` | – | – | – |
 | `git.graph` | `terminal` | – | – | – |
+| `git.reviewQueue` | `terminal` | – | – | – |
 
 <!-- end of make tokens: commands -->
 

@@ -351,7 +351,26 @@ export const gitApi = {
   summaries: (m: string, repos: string[], signal?: AbortSignal) => post<Summary[]>(m, 'summaries', { repos }, signal),
   /** A change (Params of backend/features/git/protocol.ts). */
   run: (m: string, repo: string, action: string, params: Record<string, unknown> = {}) => post(m, action, { ...params, repo }),
+  /** The hunks the user marked reviewed in the review queue, kept on the hub
+   * (backend/features/git/reviewed.ts). */
+  reviewed: (m: string, repo: string, signal?: AbortSignal) => get<{ marks: ReviewMark[] }>(m, 'reviewed', { repo }, signal),
+  markReviewed: (m: string, repo: string, marks: Omit<ReviewMark, 'at'>[]) => post<{ ok: true }>(m, 'reviewed', { repo, marks }),
+  unmarkReviewed: async (m: string, repo: string, marks: HunkRef[]) =>
+    answer<{ removed: number }>(await request(`${base(m)}/reviewed`, jsonInit('DELETE', { repo, marks })), failure),
 };
+
+/** A hunk the review queue names: its file and its changed lines' hash
+ * (lib/hunks.ts), whatever commit it is in. */
+export interface HunkRef {
+  path: string;
+  contentHash: string;
+}
+
+/** A hunk marked reviewed: the commit it was marked in and when (ms). */
+export interface ReviewMark extends HunkRef {
+  commit: string;
+  at: number;
+}
 
 interface GitStateBridge {
   useRepoBranch: GitRepoApi['useRepoBranch'];
