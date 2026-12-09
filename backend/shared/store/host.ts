@@ -341,6 +341,14 @@ export const MARK_GRACE = 60 * 1000;
 export const marked = new Map<string, number>();
 let markTimer: ReturnType<typeof setInterval> | undefined;
 
+function hasWal(p: string): boolean {
+  try {
+    return fs.lstatSync(p + '-wal').isFile();
+  } catch {
+    return false;
+  }
+}
+
 /** Has the database at p marked used every USED_EVERY while it is open: a
  * database a process holds open for longer than the retention without
  * writing would otherwise look unused to another host's pruneHostFiles,
@@ -348,6 +356,17 @@ let markTimer: ReturnType<typeof setInterval> | undefined;
  * hosts (a home on NFS without a lock manager). The timer does not keep
  * the process running. */
 export function keepMarked(p: string): void {
+  if (!marked.has(p) && marked.size >= MAX_MARKED) {
+    refreshMarked(new Date());
+    // If still full (for instance when more than MAX_MARKED databases were
+    // opened and closed within MARK_GRACE in one process), drop entries that
+    // no longer have a write-ahead log so newly opened databases stay marked.
+    if (marked.size >= MAX_MARKED) {
+      for (const k of [...marked.keys()]) {
+        if (!hasWal(k)) marked.delete(k);
+      }
+    }
+  }
   if (marked.has(p) || marked.size < MAX_MARKED) marked.set(p, Date.now());
   if (!markTimer) {
     markTimer = setInterval(() => refreshMarked(new Date()), USED_EVERY);
@@ -366,13 +385,9 @@ export function keepMarked(p: string): void {
  * process runs. */
 export function refreshMarked(now: Date): void {
   for (const [p, at] of [...marked]) {
-    try {
-      if (fs.lstatSync(p + '-wal').isFile()) {
-        markOld(p, now);
-        continue;
-      }
-    } catch {
-      // no log
+    if (hasWal(p)) {
+      markOld(p, now);
+      continue;
     }
     if (now.getTime() - at < MARK_GRACE) continue;
     if (marked.get(p) === at) marked.delete(p);

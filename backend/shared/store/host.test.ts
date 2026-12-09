@@ -328,6 +328,28 @@ describe.skipIf(process.platform === 'win32')('unix', () => {
     marked.delete(q);
   });
 
+  // Closed databases left in marked do not block new databases from being
+  // marked when the process has opened more than MAX_MARKED databases within
+  // MARK_GRACE (e.g. across a long test run).
+  test('TestOpenEvictsClosedWhenMarkedFull', () => {
+    const dir = temp();
+    const stale: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      const s = join(dir, `closed-${i}.db`);
+      stale.push(s);
+      marked.set(s, Date.now());
+    }
+    try {
+      const p = join(dir, 'machine-fresh.db');
+      const db = open(p, { migrations: ['CREATE TABLE t (n INTEGER)'] });
+      cleanups.push(() => db.close());
+      expect(marked.has(p)).toBe(true);
+      expect(stale.some((s) => marked.has(s))).toBe(false);
+    } finally {
+      for (const s of stale) marked.delete(s);
+    }
+  });
+
   // A database of no host's name is not one of pruneHostFiles', and the
   // default instance's hub database (hub.db, and core.db of releases
   // before the rename) skips other instances' databases in the shared
