@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, chmodSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -568,10 +568,14 @@ describe('RtcHelperManager & RtcTransport', () => {
       const arch = process.arch === 'x64' ? 'amd64' : process.arch;
       const ext = process.platform === 'win32' ? '.exe' : '';
       const prebuilt = resolve(import.meta.dir, `../../../../dist/native/rtc-${os}-${arch}${ext}`);
-      const binPath = existsSync(prebuilt) ? prebuilt : join(tmp, `rtc-transport${ext}`);
+      const binPath = join(tmp, `rtc-transport${ext}`);
 
       try {
-        if (!existsSync(prebuilt)) {
+        if (existsSync(prebuilt)) {
+          // CI artifact downloads strip POSIX execute bits; copy into tmp and chmod +x.
+          copyFileSync(prebuilt, binPath);
+          if (process.platform !== 'win32') chmodSync(binPath, 0o755);
+        } else {
           const buildSh = resolve(import.meta.dir, '../../../../native/build.sh');
           if (process.platform === 'win32') {
             execFileSync('bash', [buildSh, 'host', 'rtc', binPath], { stdio: 'pipe' });
