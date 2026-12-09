@@ -56,8 +56,9 @@
   align-items: center;
   gap: 6px;
   height: var(--tab-row);
+  min-width: 140px;
   max-width: 100%;
-  padding: 0 4px 0 10px;
+  padding: 0 6px 0 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fg-dim);
@@ -66,7 +67,7 @@
 /* A long label is cut so that one tab cannot take a whole row; the tooltip
    has it in full. */
 .tab-label {
-  max-width: 16em;
+  max-width: 26em;
 }
 .tab:hover {
   background: var(--bg-2);
