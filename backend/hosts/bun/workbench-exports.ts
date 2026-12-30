@@ -37,6 +37,7 @@ export const workbenchExports: ReadonlySet<string> = new Set([
   '@host/followed',
   '@host/http',
   '@host/hubSwitcher',
+  '@host/hunks',
   '@host/i18n',
   '@host/icons',
   '@host/keybindings',

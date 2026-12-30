@@ -60,6 +60,7 @@ export {
   type GitAiHooksState,
   type GitBatchReviewProps,
   type GitBatchTarget,
+  type GitHunkSummaryProps,
   type GitBlob,
   type GitCommitActionProps,
   type GitDiffMode,

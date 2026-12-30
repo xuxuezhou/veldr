@@ -17,6 +17,7 @@ export const builtinCommandOwners: Readonly<Record<string, string>> = {
   'view.panel.search': 'search',
   'view.panel.git': 'git',
   'git.graph': 'git',
+  'git.reviewQueue': 'git',
   'git.stage': 'git',
   'git.unstage': 'git',
   'git.branch.create': 'git',

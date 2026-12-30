@@ -9,7 +9,7 @@
 
 import { localPreferences } from '@workspace/client-core/preferences';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, GitBranch, GitCommitHorizontal, GitGraph, Tag as TagIcon } from 'lucide-react';
+import { Check, Copy, GitBranch, GitCommitHorizontal, GitGraph, ListChecks, Tag as TagIcon } from 'lucide-react';
 import { RefBadge } from './RefBadge';
 import { openMenu, type MenuEntry } from '@workspace/ui/contextMenu';
 import { commandItem, commandsFor } from '@host/commands';
@@ -24,7 +24,7 @@ import { GraphCell, laneColor } from './GraphCell';
 import { HISTORY_MAX_BADGES, badgeSummary, menuAnchorOf, refOverflowEntries, splitBadges, useGitLog } from './logModel';
 import { ago, folderOf, leafName, letterColor, type Badge } from './shared';
 import { FileIcon } from '@workspace/session-views/fileIcons';
-import { checkoutRemote, copy, deleteTag, join, openDiff, openGraph, short } from './ops';
+import { checkoutRemote, copy, deleteTag, join, openDiff, openGraph, openReviewQueue, short } from './ops';
 import { remoteOf } from './pickers';
 import { changedFileEntries, commitEntries } from './commitMenu';
 import { panelMemory, useKept } from './memory';
@@ -442,6 +442,7 @@ export function History({
         rowMenu={rowMenu}
         // The empty space's menu: the graph, and what the list shows.
         blankMenu={() => [
+          { label: t('git.review.open'), icon: <ListChecks />, run: () => void openReviewQueue(m, root) },
           { label: t('git.openGraph'), icon: <GitGraph />, run: () => void openGraph(m, root) },
           'sep',
           { label: t('git.history.allBranchesTitle'), icon: scope === 'all' ? <Check /> : undefined, run: () => updateScope('all') },

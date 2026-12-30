@@ -61,3 +61,7 @@ Changing mode keeps the original revisions and rename source. Otherwise switchin
 History and the graph share pagination. Git offsets count returned commits, including overlaps that the view deduplicates. A refresh can preserve rows from the same query. A different repository or filter must never display or cache those rows as its first page.
 
 Compute graph lanes locally because filtering and paging change the visible commit set. Inline commit details require variable row heights, which the fixed-height history table cannot provide. Opening details in a separate area would lose the commit's position in the graph.
+
+### Review queue
+
+The review queue lists non-merge commits on HEAD and groups each commit's hunks under Unreviewed and Reviewed. Marks live on the hub (`git_review_marks`) keyed by user, machine, repository, file path and normalized hunk content hash rather than commit hash, so a reviewed change stays reviewed across rebases and cherry-picks. Changing hunk extraction in `renderer/src/lib/hunks.ts` invalidates both review marks and the AI review cache. One-line summaries come from the AI plugin through the `hunkSummary` hook and are requested lazily as rows come into view.

@@ -40,6 +40,7 @@
       "@host/float": ["./src/core/anchoredFloat.ts"],
       "@host/followed": ["./src/state/followed.ts"],
       "@host/http": ["./src/lib/api.ts"],
+      "@host/hunks": ["./src/lib/hunks.ts"],
       "@host/hubSwitcher": ["./src/components/hubs/HubSwitcher.tsx"],
       "@host/i18n": ["./src/plugin-host/i18n.ts"],
       "@host/icons": ["./src/plugin-host/icons.ts"],

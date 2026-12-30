@@ -21,6 +21,7 @@ export const workbenchGroups: ReadonlyMap<string, LoadGroup> = new Map<string, L
   ['@host/editorMenu', host],
   ['@host/eol', host],
   ['@host/float', host],
+  ['@host/hunks', host],
   ['@host/icons', host],
   ['@host/keybindings', host],
   ['@host/libraries', host],

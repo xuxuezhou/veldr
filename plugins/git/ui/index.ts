@@ -16,15 +16,16 @@ import { DiffPane, registerIndexWriter } from './DiffPane';
 import { diffMenu } from './diffMenu';
 import { GitPanel } from './GitPanel';
 import { GraphPane } from './GraphPane';
+import { ReviewPane } from './ReviewPane';
 import { diffOf, gitManifest } from './manifest';
 import { bindPanelMemory } from './memory';
-import { openDiff, openGraph } from './ops';
+import { openDiff, openGraph, openReviewQueue } from './ops';
 import { getRepoBranch, watchRepoBranch, getReposOf, watchReposOf, gitWatchMessage, followGitActivity } from './state';
 
-/** Opens the graph of the focused pane's repository. */
-async function graphOfFocused() {
+/** Opens a view of the focused pane's repository (its graph, its review queue). */
+async function ofFocused(open: (m: string, repo: string) => unknown) {
   const at = await focusedRepo();
-  if (at) await openGraph(at.ref.m, at.ref.repo);
+  if (at) await open(at.ref.m, at.ref.repo);
 }
 
 export const gitPlugin: PluginDef = {
@@ -61,6 +62,10 @@ export const gitPlugin: PluginDef = {
       ...gitManifest.paneViews.graph,
       component: GraphPane,
     },
+    review: {
+      ...gitManifest.paneViews.review,
+      component: ReviewPane,
+    },
     diff: {
       ...gitManifest.paneViews.diff,
       // The file's actions, as its row in the Git panel has them.
@@ -69,7 +74,8 @@ export const gitPlugin: PluginDef = {
     },
   },
   commands: {
-    'git.graph': { ...gitManifest.commands['git.graph'], run: () => void graphOfFocused() },
+    'git.graph': { ...gitManifest.commands['git.graph'], run: () => void ofFocused(openGraph) },
+    'git.reviewQueue': { ...gitManifest.commands['git.reviewQueue'], run: () => void ofFocused(openReviewQueue) },
     ...gitCommands,
   },
 };

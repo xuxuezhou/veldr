@@ -90,6 +90,7 @@ export const builtinCommands = [
     },
   },
   { order: 10, owner: 'git', command: { id: 'git.graph', section: 'git', when: 'terminal', defaults: [] } },
+  { order: 15, owner: 'git', command: { id: 'git.reviewQueue', section: 'git', when: 'terminal', defaults: [] } },
   { order: 20, owner: 'git', command: { id: 'git.stage', section: 'git', when: 'terminal', defaults: [] } },
   { order: 30, owner: 'git', command: { id: 'git.unstage', section: 'git', when: 'terminal', defaults: [] } },
   { order: 40, owner: 'git', command: { id: 'git.branch.create', section: 'git', when: 'terminal', defaults: [] } },

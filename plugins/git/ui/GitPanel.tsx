@@ -27,6 +27,7 @@ import {
   GitBranch,
   GitFork,
   GitGraph,
+  ListChecks,
   List,
   ListTree,
   Minus,
@@ -83,7 +84,7 @@ import { FileExplorerService, FileOpenerService, resolveService, serviceRegistry
 import { pluginMenuEntries } from '@host/registry';
 import { gitApi, type Change, type Stash, type StatusFile, type WorktreeInfo } from './api';
 import { folderOf, leafName, letterColor, letterMark } from './shared';
-import { baseName, discard, join, openDiff, openGraph, openStatusDiff, short } from './ops';
+import { baseName, discard, join, openDiff, openGraph, openReviewQueue, openStatusDiff, short } from './ops';
 import { onChangeAction, showRepo } from './shownRepo';
 import { fileEntries } from './fileMenu';
 import { History } from './History';
@@ -601,6 +602,7 @@ function RepoView({
       repoItem('git.stash.push', 'git.stash.push'),
       repoItem('git.stash.pushTracked', 'git.stash.pushTracked'),
       'sep',
+      { label: t('git.review.open'), icon: <ListChecks />, run: () => void openReviewQueue(m, root) },
       { label: t('git.openGraph'), icon: <GitGraph />, run: () => void openGraph(m, root) },
       { label: t('git.refresh'), icon: <RefreshCw />, run: refreshRepo },
     ];
@@ -619,6 +621,14 @@ function RepoView({
       render: () => <Spinner className="git-busy" label={t('git.running', { action: busy })} />,
     });
   headerActions.push(
+    {
+      id: 'git.reviewQueue',
+      label: t('git.review.open'),
+      icon: ListChecks,
+      priority: 25,
+      inMenu: true,
+      onPress: () => void openReviewQueue(m, root),
+    },
     { id: 'git.graph', label: t('git.openGraph'), icon: GitGraph, priority: 30, inMenu: true, onPress: () => void openGraph(m, root) },
     { id: 'git.refresh', label: t('git.refresh'), icon: RefreshCw, priority: 0, inMenu: true, onPress: refreshRepo },
   );

@@ -20,6 +20,7 @@ export const manifest = {
       ],
     },
     { id: 'git.graph', section: 'git', order: 10 },
+    { id: 'git.reviewQueue', section: 'git', order: 15 },
     { id: 'git.stage', section: 'git', order: 20 },
     { id: 'git.unstage', section: 'git', order: 30 },
     { id: 'git.branch.create', section: 'git', order: 40 },

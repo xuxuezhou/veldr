@@ -437,6 +437,7 @@ Keys are changed in **Settings → Keyboard Shortcuts** or in `keybindings.json`
 | `code.reload` | `terminal` | – | – | – |
 | `code.stop` | `terminal` | – | – | – |
 | `git.graph` | `terminal` | – | – | – |
+| `git.reviewQueue` | `terminal` | – | – | – |
 | `git.stage` | `terminal` | – | – | – |
 | `git.unstage` | `terminal` | – | – | – |
 | `git.branch.create` | `terminal` | – | – | – |
@@ -697,6 +698,7 @@ The standard [plugin](features/27-plugins.md) prefixes are `/api/p/<plugin>/` an
 | `POST /api/m/{id}/p/latex/reference` | Request a single Crossref DOI or arXiv record through the hub with the files operation. Disabled offline. |
 | `GET /api/m/{id}/p/git/{read}` | Git reads ([31](features/31-git.md)): `repo`, `status`, `log`, `show`, `blob`, `branches`, `tags`, `stashes`, `diffStat`, `watch`, `repos`. On `blob`, `source=index&verify=1` requests an uncached read. Only a response wrapped in `{verifiedIndex:true,blob}` confirms support. |
 | `GET /api/m/{id}/p/git/raw` | A file's bytes in the index, HEAD or a revision. |
+| `GET /api/m/{id}/p/git/reviewed`, `POST /api/m/{id}/p/git/reviewed`, `DELETE /api/m/{id}/p/git/reviewed` | The caller's reviewed hunk marks for the review queue ([31](features/31-git.md#review-queue)), stored on the hub. |
 | `POST /api/m/{id}/p/git/summaries` | The status of several repositories. |
 | `POST /api/m/{id}/p/git/{change}` | Git changes: `stage`, `unstage`, `applyPatch`, `discard`, `writeIndex`, `commit`, `checkout`, `branchCreate`, `branchDelete`, `branchRename`, `merge`, `rebase`, `abort`, `continue`, `cherryPick`, `revert`, `reset`, `tagCreate`, `tagDelete`, `stashPush`, `stashApply`, `stashPop`, `stashDrop`, `fetch`, `pull`, `push`. For `writeIndex`, `expectedOid` and `expectedMode` describe the staged baseline. Only send `mode` for an intentional mode change. A paired desktop requires `save.preconditions` for `writeIndex`. A non-forced save with `expectedMode` requires node support or fails with `outdated`. |
 | `GET /api/p/browser/forwards` | Port forwards to the hub host ([32](features/32-browser-and-ports.md)). |

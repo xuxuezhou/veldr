@@ -12,6 +12,7 @@ export * as '@host/editorHooks' from '../plugin-host/editorHooks';
 export * as '@host/editorMenu' from '../plugin-host/editorMenu';
 export * as '@host/eol' from '../core/eol';
 export * as '@host/float' from '../core/anchoredFloat';
+export * as '@host/hunks' from '../lib/hunks';
 export * as '@host/icons' from '../plugin-host/icons';
 export * as '@host/keybindings' from '../plugin-host/keybindings';
 export * as '@host/libraries' from '../plugin-host/libraries';

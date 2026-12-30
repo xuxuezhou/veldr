@@ -3,7 +3,7 @@ import { gitIndexCopyUri } from './indexCopy';
 // Lightweight static manifest for the Git plugin: shared by the lazy shell
 // in plugins/index.ts and the full plugin in index.ts/commands.ts so diff/graph
 // view titles, keepMounted, and target-aware command enabled() predicates never drift.
-import { FileDiff, GitBranch, GitGraph } from 'lucide-react';
+import { FileDiff, GitBranch, GitGraph, ListChecks } from 'lucide-react';
 import { t } from '@host/i18n';
 import { refsOf, type GitChangeRef } from '@workspace/ui/objects';
 import { useStore } from '@host/windowState';
@@ -110,6 +110,11 @@ export const gitManifest = {
       title: (_m, v) => t('git.graph.title', { repo: baseName(String(v.repo ?? '')) }),
       directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
     },
+    review: {
+      icon: ListChecks,
+      title: (_m, v) => t('git.review.title', { repo: baseName(String(v.repo ?? '')) }),
+      directory: (_m, v) => (typeof v.repo === 'string' ? v.repo : undefined),
+    },
     diff: {
       icon: FileDiff,
       preview: (_m, v) => v.preview === true,
@@ -139,6 +144,7 @@ export const gitManifest = {
   },
   commands: {
     'git.graph': {},
+    'git.reviewQueue': {},
     'git.stage': {
       targets: ['gitChange'],
       multiple: true,

@@ -742,6 +742,11 @@
       "when": "terminal"
     },
     {
+      "id": "git.reviewQueue",
+      "section": "git",
+      "when": "terminal"
+    },
+    {
       "id": "git.stage",
       "section": "git",
       "when": "terminal"
@@ -835,6 +840,7 @@
     "command.git.branch.createNoCheckout",
     "command.git.branch.rename",
     "command.git.graph",
+    "command.git.reviewQueue",
     "command.git.stage",
     "command.git.stash.push",
     "command.git.stash.pushTracked",

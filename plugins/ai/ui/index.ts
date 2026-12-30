@@ -10,6 +10,7 @@ import { CommitButton } from './CommitButton';
 import { bindDiffReviews } from './diffReviews';
 import { bindAiEvents } from './events';
 import { DiffHunkOverlay, DiffToolbarReview } from './DiffReview';
+import { HunkSentence } from './HunkSentence';
 import { bindService, GitAiHooksService } from '@host/services';
 import { AiHostBridge, SpeechHostBridge } from './HostBridge';
 import { DefaultLanguageControl } from './LanguagePicker';
@@ -38,6 +39,7 @@ export const aiPlugin: PluginDef = {
           diffToolbarAction: DiffToolbarReview,
           diffOverlay: DiffHunkOverlay,
           batchReviewAction: BatchReviewButton,
+          hunkSummary: HunkSentence,
         }),
       );
     });

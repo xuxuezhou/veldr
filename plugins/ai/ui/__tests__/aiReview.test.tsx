@@ -4,7 +4,7 @@
 // clears (DiffReview's toolbar and cards, BatchReview's header), and reviews
 // that go on while their pane is away (diffReviews.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createElement } from 'react';
+import { act, createElement, Fragment } from 'react';
 import { createRoot } from 'react-dom/client';
 import { aiStatus, flush, host, mountRoot, render, root, seedSettings, unmountRoot, waitUntil } from './fixtures';
 import { ctxOf, fakeDiffEditor, fakeZoneEditor, filesResponse, renderReview, reviewResponse } from './reviewFixtures';
@@ -15,6 +15,7 @@ import { gitApi } from '../../../git/ui/api';
 import { aiPlugin } from '..';
 import { GitRepoService, serviceRegistry } from '../../../../renderer/src/plugin-host/platform';
 import { BatchReviewButton, loadBatchBlobPair } from '../BatchReview';
+import { HunkSentence } from '../HunkSentence';
 import { useOverlay } from '@workspace/ui/overlay';
 import {
   CARD_ORDINAL,
@@ -915,5 +916,68 @@ describe('the batch review drawer', () => {
 
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(dialog()).toBeNull();
+  });
+});
+
+describe('review queue sentences', () => {
+  type RunParams = Parameters<typeof aiApi.runReview>[0];
+  const sentence = (path: string, hunk: ReviewHunk) => createElement(HunkSentence, { machine: 'm', repo: '/r', rev: 'c1', path, hunk });
+
+  beforeEach(() => {
+    mountRoot();
+    useAi.setState({ status: aiStatus(['review']) });
+  });
+  afterEach(() =>
+    teardown(
+      () => unmountRoot(),
+      () => vi.restoreAllMocks(),
+    ),
+  );
+
+  it('asks for one sentence per hunk (brief), from the hub’s cache first and from the model only for what it lacks', async () => {
+    const path = 'src/queue.ts';
+    const [h1, h2] = await extractReviewHunks({
+      path,
+      leftText: text(base),
+      rightText: text(withX(base).map((l) => (l === 'line 20' ? 'line twenty' : l))),
+    });
+    const calls: RunParams[] = [];
+    vi.spyOn(aiApi, 'runReview').mockImplementation(async (p) => {
+      calls.push(p);
+      const items = p.files.flatMap((f) =>
+        f.hunks.map((h) => {
+          const at = { path: f.path, hunkId: h.hunkId, contentHash: h.contentHash };
+          if (!p.cacheOnly) return { ...at, status: 'ok' as const, summary: 'Written now.' };
+          return h.hunkId === h1!.hunkId
+            ? { ...at, status: 'cached' as const, summary: 'From the cache.' }
+            : { ...at, status: 'unavailable' as const, reason: 'cache_miss' };
+        }),
+      );
+      return { task: 'review', provider: 'openai', model: 'm', promptVersion: 'brief-v1', durationMs: 1, items };
+    });
+    await act(async () => root.render(createElement(Fragment, null, sentence(path, h1!), sentence(path, h2!))));
+    await waitUntil(() => expect(host.textContent).toContain('Written now.'));
+    expect(host.textContent).toContain('From the cache.');
+    expect(calls.map((c) => [c.brief, c.cacheOnly ?? false, c.files.flatMap((f) => f.hunks.map((h) => h.hunkId))])).toEqual([
+      [true, true, [h1!.hunkId, h2!.hunkId]],
+      [true, false, [h2!.hunkId]],
+    ]);
+    // Shown again, a hunk asks nothing.
+    await act(async () => root.render(sentence(path, h2!)));
+    expect(host.textContent).toBe('Written now.');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('says how to set it up when no model is chosen for review, and asks nothing', async () => {
+    const [h] = await extractReviewHunks({ path: 'src/setup.ts', leftText: text(base), rightText: text(withX(base)) });
+    useAi.setState({ status: aiStatus([]) });
+    const run = vi.spyOn(aiApi, 'runReview');
+    const openSettings = vi.spyOn(useStore.getState(), 'openSettings').mockImplementation(() => {});
+    await act(async () => root.render(sentence('src/setup.ts', h!)));
+    const fix = host.querySelector<HTMLButtonElement>('button.link');
+    expect(fix?.textContent).toBe(t('ai.error.not_configured'));
+    await act(async () => fix!.click());
+    await waitUntil(() => expect(openSettings).toHaveBeenCalledWith({ page: 'aiproviders', row: 'purpose.ai.review' }));
+    expect(run).not.toHaveBeenCalled();
   });
 });
