@@ -583,16 +583,7 @@ const TabItem = memo(function TabItem({
         ) : (
           <>
             <TerminalTabIcon m={m} tab={tb} />
-            {caption?.num && caption.text ? (
-              <>
-                <span className="tab-num">{caption.num}</span>
-                <span className="tab-label ellipsis">{caption.text}</span>
-              </>
-            ) : caption?.num ? (
-              <span className="tab-label tab-num">{caption.num}</span>
-            ) : (
-              <span className="tab-label ellipsis">{caption?.text}</span>
-            )}
+            <span className="tab-label ellipsis">{caption?.text}</span>
           </>
         )}
         {count > 1 && <Columns2 className="tab-split" aria-label={t('workspace.paneCount', { n: count })} />}

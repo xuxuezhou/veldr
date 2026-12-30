@@ -230,7 +230,7 @@ describe('desktop commands on native panes', () => {
 describe('Open in VS Code', () => {
   const ui = withTestRoot();
 
-  it('labels a VS Code tab by its folder and a mixed tab by its terminal program', async () => {
+  it('labels a VS Code tab by its folder and a mixed tab by its focused pane’s title', async () => {
     hub.model.mutate('a', (l) => L.splitPane(l, 's1', 'horizontal', { code: { id: 'split', folder: '/home/u' } }));
     await openCode('a', '/home/u/w1/src');
     await ui.renderAsync(createElement(Workspace));
@@ -238,8 +238,8 @@ describe('Open in VS Code', () => {
     expect(code.querySelector('.tab-label')?.textContent).toBe('src');
     expect(code.querySelector('.code-icon')).not.toBeNull();
     expect(hoverText(code)).toContain('VS Code · ~/w1/src');
-    expect(mixed.querySelector('.tab-num')?.textContent).toBe('1');
-    expect(mixed.querySelector('.tab-label')?.textContent).toBe('zsh');
+    expect(mixed.querySelector('.tab-num')).toBeNull();
+    expect(mixed.querySelector('.tab-label')?.textContent).toBe('~');
     expect(mixed.querySelector('.code-icon')).toBeNull();
     expect(mixed.querySelector('.tab-split')).not.toBeNull();
   });

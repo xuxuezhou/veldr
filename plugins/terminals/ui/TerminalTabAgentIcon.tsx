@@ -1,3 +1,4 @@
+import { SquareTerminal } from 'lucide-react';
 import { memo } from 'react';
 import { agentOf } from '@host/machine';
 import { useTerms } from '@host/terminals';
@@ -19,6 +20,6 @@ export const TerminalTabAgentIcon = memo(function TerminalTabAgentIcon({ m, tab 
     return undefined;
   });
 
-  if (!agent) return null;
+  if (!agent) return <SquareTerminal className="tab-kind" />;
   return <AgentIcon kind={agent} className="tab-kind" />;
 });

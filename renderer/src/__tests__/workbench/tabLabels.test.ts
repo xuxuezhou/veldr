@@ -63,10 +63,10 @@ describe('tab labels', () => {
       await settle();
     });
 
-  it('keeps the bar and All Tabs in sync with previews, names and foreground programs', async () => {
+  it('keeps the bar and All Tabs in sync with previews, names and terminal titles', async () => {
     await mutate((l) => L.openPane(l, { preview: { id: 'p1', path: '/home/u/src/website/plot.png' } }));
     const names = tabs().map(shown);
-    expect(names).toEqual(['1 zsh', 'server', '3 zsh', 'plot.png']);
+    expect(names).toEqual(['yutong@nus-ws-1:~', 'server', '✳ Fix the tests', 'plot.png']);
     expect(
       allTabsMenu('m', 'wwwwwwww', 3)
         .filter(isItem)
@@ -74,10 +74,10 @@ describe('tab labels', () => {
         .map((i) => i.label),
     ).toEqual(names);
     expect(hoverText(tabs()[3])).toContain('Preview · ~/src/website/plot.png');
-    expect(tabs()[0].querySelector('.tab-num')?.textContent).toBe('1');
+    expect(tabs()[0].querySelector('.tab-num')).toBeNull();
     expect(tabs()[1].querySelector('.tab-num')).toBeNull();
     expect(hoverText(tabs()[0])).toBe('yutong@nus-ws-1:~');
-    expect(tabs()[0].getAttribute('aria-label')).toBe('Tab 1: zsh · yutong@nus-ws-1:~');
+    expect(tabs()[0].getAttribute('aria-label')).toBe('Tab 1: yutong@nus-ws-1:~');
     expect(hoverText(tabs()[1])).toContain('server · yutong@nus-ws-1:~');
     // A tab of two panes: a split mark, the count in the tooltip.
     expect(tabs()[2].querySelector('.tab-split')).not.toBeNull();
@@ -95,20 +95,15 @@ describe('tab labels', () => {
     expect(hub.model.layout('m')!.workspaces[0].tabs[0].pinned).toBe(true);
   });
 
-  it('follows the program in front, shows a pane named by the user by its name alone, and the number alone while no program is known', async () => {
-    await act(async () => {
-      hub.event('m', 'foreground', 't1', { pid: 501, argv: ['vim', 'main.ts'], cwd: '/home/u' });
-      await settle();
-    });
-    expect(shown(tabs()[0])).toBe('1 vim');
+  it('shows a pane named by the user by its name alone, and the address while no terminal record is known', async () => {
     await act(async () => {
       hub.event('m', 'labels', 't1', { labels: { name: 'logs' } });
       await settle();
     });
     expect(shown(tabs()[0])).toBe('logs');
     expect(tabs()[0].querySelector('.tab-num')).toBeNull();
-    // A terminal not known yet: its number.
-    expect(tabCaption('m', { id: 'zz', root: { terminal: 'zz' }, focused: 'zz' }, 4)).toBe('5');
+    // A terminal not known yet: its address.
+    expect(tabCaption('m', { id: 'zz', root: { terminal: 'zz' }, focused: 'zz' }, 4)).toBe('zz');
   });
 
   async function edit(index: number, value?: string) {
@@ -136,7 +131,7 @@ describe('tab labels', () => {
     await named.submit();
     expect(hub.layout('m')?.workspaces[0].tabs[1].name).toBeUndefined();
     await (await edit(0, 'docs')).submit();
-    expect(tabs().map(shown)).toEqual(['docs', '2 zsh', '3 zsh']);
+    expect(tabs().map(shown)).toEqual(['docs', 'yutong@nus-ws-1:~', '✳ Fix the tests']);
   });
 
   it('keeps a draft on the original tab after a reorder and respects a concurrent rename', async () => {
@@ -144,7 +139,7 @@ describe('tab labels', () => {
     await mutate((l) => L.moveTab(l, 'wwwwwwww', 1, 0));
     expect(tabs()[0].querySelector('input')).toBe(original.input);
     await original.submit();
-    expect(tabs().map(shown)).toEqual(['build', '2 zsh', '3 zsh']);
+    expect(tabs().map(shown)).toEqual(['build', 'yutong@nus-ws-1:~', '✳ Fix the tests']);
     const stale = await edit(1, 'overwrite');
     await mutate((l) => L.renameTab(l, 'wwwwwwww', 1, 'another window'));
     await stale.submit();

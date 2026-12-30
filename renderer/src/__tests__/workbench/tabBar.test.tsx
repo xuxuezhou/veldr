@@ -103,7 +103,7 @@ describe('the tab bar', () => {
     expect(rule('.tabbar-tabs')).toContain('overflow-x: auto');
     // The tablist holds the tabs alone and draws no box: they are the strip's items.
     expect(rule('.tabs-list')).toContain('display: contents');
-    expect(rule('.tabs-list > .tab')).toContain('flex: none');
+    expect(rule('.tabs-list > .tab')).toContain('flex: 0 1 220px');
     expect([...$('[role="tablist"]')!.children].every((c) => c.getAttribute('role') === 'tab')).toBe(true);
     // One line: New Tab and All Tabs follow the strip, in sight while it scrolls.
     expect($('.tabbar-tabs + .tabbar-new [data-new-tab]')).not.toBeNull();
@@ -169,18 +169,18 @@ describe('the tab bar', () => {
     }
   });
 
-  it('names a tab without a name by its number and program', () => {
+  it('names a tab without a name by its focused pane’s title', () => {
     const shown = (el: HTMLElement) => [...el.querySelectorAll('.tab-num, .tab-label')].map((e) => e.textContent).join(' ');
-    expect(tabs().map(shown)).toEqual(['1 zsh', '2 htop', 'notes', 'logs']);
-    // Its accessible name keeps its place, and says the program.
+    expect(tabs().map(shown)).toEqual(['zsh', 'htop', 'notes', 'logs']);
+    // Its accessible name keeps its place, and says the title.
     expect(tabs()[0].getAttribute('aria-label')).toMatch(/^Tab 1: zsh/);
   });
 
   it('lists every tab in All Tabs by the name its tab shows, the one shown checked, then the empty area’s items', async () => {
     await act(async () => $('[data-all-tabs]')!.click());
     expect(labels(menu())).toEqual([
-      '1 zsh',
-      '2 htop',
+      'zsh',
+      'htop',
       'notes',
       'logs',
       '-',
@@ -189,7 +189,7 @@ describe('the tab bar', () => {
       '-',
       t('menu.closeAllTabs'),
     ]);
-    expect(item('1 zsh').icon).toBeTruthy();
+    expect(item('zsh').icon).toBeTruthy();
     expect(item('logs').icon).toBeFalsy();
     await act(async () => item('logs').run!());
     await act(settle);
